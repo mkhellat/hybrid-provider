@@ -399,6 +399,88 @@ verifies both states across the whole inventory; detection only ever affects
 identifiers the default provider actually serves, so anything unique to this
 provider is never withdrawn.
 
+### Declaring an experimental hybrid KEM (`define-kem`)
+
+Beyond the standardized and convention-only hybrids this provider ships with (see
+[STANDARDS.md](STANDARDS.md)), the config section can declare its own hybrid KEM
+for an arbitrary pair of components, under a name you choose:
+
+```ini
+[hybrid_sect]
+module                            = /path/to/hybrid.so
+activate                          = 1
+define-kem                        = exp-mlkem512-mlkem768
+exp-mlkem512-mlkem768.alg1        = ML-KEM-512
+exp-mlkem512-mlkem768.alg2        = MLKEM768
+exp-mlkem512-mlkem768.alg1-is-kem = 1
+exp-mlkem512-mlkem768.alg2-is-kem = 1
+exp-mlkem512-mlkem768.combiner    = concat
+```
+
+`define-kem` takes one or more comma/space-separated declaration names; each is
+then read from its own `<name>.`-prefixed subkeys:
+
+| Subkey | Required | Meaning |
+|---|---|---|
+| `<name>.alg1` / `<name>.alg2` | yes | The two components, by algorithm name (role-neutral: either slot may be classical or PQ, and either or both may be PQ) |
+| `<name>.alg1-is-kem` / `<name>.alg2-is-kem` | yes | `1` = the component is a native KEM (encapsulate/decapsulate); `0` = it is a key-exchange algorithm (ephemeral keygen + derive). Any other value fails the declaration — an unrecognized `is-kem` is never silently treated as `0` |
+| `<name>.combiner` | yes | How the two components' shared secrets are combined. MVP supports only `concat`; any other value, or a missing key, fails the declaration — there is no silent default |
+| `<name>.alg1-propquery` / `<name>.alg2-propquery` | no | Per-declaration component routing, same purpose and syntax as the provider-wide [`alg1-propquery` / `alg2-propquery`](#selecting-component-providers-alg1-propquery--alg2-propquery--) above; falls back to the provider-wide key when unset |
+
+There is no `<name>.alg1-group` / `<name>.alg2-group` key in the MVP: a
+`define-kem` component must be a self-sufficient algorithm name. A component
+that needs an explicit group parameter to key-generate (some EC/ECDH
+constructions do) fails component discovery like any other unresolvable
+component.
+
+A declared KEM is fetchable exactly like a built-in hybrid once the config loads:
+`EVP_KEYMGMT_fetch` / `EVP_KEM_fetch` / `EVP_PKEY_CTX_new_from_name(libctx, "exp-mlkem512-mlkem768", "provider=hybrid")` all resolve it, and keygen/encapsulate/decapsulate work the same way as for any other hybrid KEM.
+
+**Never shadows an existing identifier.** A declared name is rejected — and the
+whole config load fails — if it collides with any name this provider already
+serves (its static tables) or with any name the *default* provider currently
+serves, including a bare component name (e.g. declaring `define-kem = MLKEM768`
+is rejected, because `MLKEM768` is itself a default-provider algorithm).
+[`cede-to-default`](#ceding-to-the-default-provider-cede-to-default) does not
+change this: a name withdrawn by cede stays reserved, not freed, and a declared
+KEM remains advertised even when `cede-to-default = yes`, since it was never one
+of the names cede can withdraw.
+
+**Limits.** At most `HYBRID_MAX_DEFINE_KEM` (16) declarations per provider
+instance. Raising that bound is not just a `#define`: each declaration is backed
+by one of a fixed set of compile-time keymgmt dispatch "slots" (the OpenSSL
+provider ABI never tells a keymgmt's `new`/`gen_init` which algorithm name the
+core resolved, so each slot hard-codes its own index) — going past 16 means
+adding more `DECLARE_HYBRID_DEFINED_KMGMT(n)` slot declarations in the provider
+source, not only changing the constant.
+
+**MVP scope.** `combiner=concat` is **experimental and operation-only**: a
+declared KEM has no OID, no TLS code point, and is not advertised to TLS or
+offered through any encoder/decoder — it exists only to be fetched and operated
+on directly through the EVP API. It is **not a CFRG, QSI, or X-Wing security
+claim**. `concat` produces its shared secret by plain concatenation of the two
+components' raw shared secrets and nothing else: it does not fold either
+component's public key or ciphertext into the result, does not pass the result
+through a KDF, and does not require or check that either component has the
+ciphertext second-preimage resistance (C2PRI) property that combiners such as
+X-Wing's QSF rely on. The standardized hybrids this provider also implements
+(RFC 10024's `X25519MLKEM768` and siblings) get their security argument from the
+TLS 1.3 handshake transcript binding everything downstream — a bare
+`EVP_PKEY_encapsulate`/`decapsulate` call through a `define-kem` row has no such
+transcript. If you build a protocol on top of a declared KEM, you are
+responsible for any downgrade-resilience or transcript-binding properties that
+protocol needs. Treat a `define-kem` row as "this pairing is exercisable," not
+"this pairing is secure." See
+[STANDARDS.md §3.4](STANDARDS.md#34-experimentation-surface) for the project's
+broader stance on experimentation surfaces, and
+[STANDARDS.md §4](STANDARDS.md#4-future-work--could-be-served) for the
+tracking issue (#112).
+
+`test/hybrid_define_kem_test.c` covers both directions: every rejection case
+above (collision, missing/unfetchable component, missing/unknown combiner,
+unrecognized `is-kem`) and the full fetch + keygen + encapsulate + decapsulate
+round-trip for a valid declaration, including under `cede-to-default = yes`.
+
 ## Only operable algorithms are advertised
 
 A hybrid combines two components — typically a classical and a PQ one, each
