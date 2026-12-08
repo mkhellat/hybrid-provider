@@ -326,6 +326,18 @@ set_tests_properties(hybrid_config_test PROPERTIES
     ENVIRONMENT "OPENSSL_MODULES=${CMAKE_BINARY_DIR}"
     LABELS "slow")
 
+# cnf-declared hybrid KEMs ("define-kem"; issue #112, Approach A Task 1)
+add_executable(hybrid_define_kem_test test/hybrid_define_kem_test.c)
+target_include_directories(hybrid_define_kem_test PRIVATE ${OPENSSL_INCLUDE_DIR} ${CMAKE_SOURCE_DIR})
+target_link_libraries(hybrid_define_kem_test PRIVATE OpenSSL::Crypto)
+if(HYBRID_COMPOSITE)
+    target_compile_definitions(hybrid_define_kem_test PRIVATE HYBRID_COMPOSITE)
+endif()
+add_test(NAME hybrid_define_kem_test COMMAND hybrid_define_kem_test)
+set_tests_properties(hybrid_define_kem_test PROPERTIES
+    ENVIRONMENT "OPENSSL_MODULES=${CMAKE_BINARY_DIR}"
+)
+
 # Cross-provider test-methodology: unpinned (store)
 # property-query resolution runs alongside the pinned runs, and the provider's
 # config keys are settable programmatically via OSSL_PROVIDER_load_ex() with no

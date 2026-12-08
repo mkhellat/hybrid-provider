@@ -87,8 +87,44 @@
  * variable, when set, takes precedence over the config key.
  */
 #define HYBRID_CONF_LOG                 "log"
+/*
+ * cnf-declared experimental hybrid KEMs (issue #112, Approach A, Task 1): a
+ * comma/space-separated list of declaration names under "define-kem", each
+ * then read from its own dotted subkeys "<name>.alg1" / "<name>.alg2" (the two
+ * KEM-only MVP components, role-neutral — no classic-/pq- naming),
+ * "<name>.alg1-is-kem" / "<name>.alg2-is-kem" (1 = native KEM, 0 =
+ * key-exchange, as HYBRID_KEM_COMPONENT.is_kem; fails closed on anything
+ * other than a recognized boolean — see hybrid_parse_bool — rather than
+ * silently treating garbage as key-exchange), "<name>.alg1-propquery" /
+ * "<name>.alg2-propquery" (optional, reusing the existing per-component
+ * routing already read for the static table via HYBRID_CONF_ALGN_PROPQUERY —
+ * no separate classic-/pq-propquery), and "<name>.combiner", which MUST be
+ * present and exactly "concat" in this MVP (reject unknown or missing; never
+ * silently default). Operation-only: oid=NULL, tls_codepoint=0, wire={0,1}.
+ * Never shadows a standardized or default-served identifier; see
+ * hybrid_reject_define_name() (collision universe = the static master tables
+ * union whatever the default provider resolves now, independent of
+ * cede-to-default — a withdrawn name stays reserved, not freed).
+ */
+#define HYBRID_CONF_DEFINE_KEM          "define-kem"
+#define HYBRID_CONF_DEFINE_ALG1         "alg1"
+#define HYBRID_CONF_DEFINE_ALG2         "alg2"
+#define HYBRID_CONF_DEFINE_ALG1_IS_KEM  "alg1-is-kem"
+#define HYBRID_CONF_DEFINE_ALG2_IS_KEM  "alg2-is-kem"
+#define HYBRID_CONF_DEFINE_ALG1_PROPQ   "alg1-propquery"
+#define HYBRID_CONF_DEFINE_ALG2_PROPQ   "alg2-propquery"
+#define HYBRID_CONF_DEFINE_COMBINER     "combiner"
+#define HYBRID_DEFINE_COMBINER_CONCAT   "concat"
+/* Upper bound on cnf-declared hybrid KEMs per provider instance (MVP; no known
+ * use case needs more, and it bounds the fixed-size parse scratch). */
+#define HYBRID_MAX_DEFINE_KEM 16
 
 #define HYBRID_MAX_COMPONENT_PROVIDERS  8
+
+/* Forward declaration: HYBRID_PROV_CTX stores defined_kems before the full
+ * HYBRID_KEM_DEFINE definition (which needs HYBRID_KEM_INFO/HYBRID_SIZES,
+ * defined later in this header). */
+typedef struct hybrid_kem_define_st HYBRID_KEM_DEFINE;
 
 /* Provider context */
 typedef struct {
@@ -134,6 +170,25 @@ typedef struct {
     /* HYBRID_LOG categories (HYBRID_LOG_*), read from the environment at init
      * and immutable thereafter; operation contexts copy it at creation. */
     unsigned int log_mask;
+    /*
+     * cnf-declared hybrid KEMs ("define-kem"; issue #112 Task 1), computed once
+     * at init and immutable thereafter — same lock-free discipline as `ceded`
+     * above. NULL/0 when none were declared. Owned here, freed at teardown
+     * (hybrid_kem_define_free frees each entry's strdup'd strings). Task 2
+     * resolves keymgmt/KEM dispatch by name against this list, alongside the
+     * static hybrid_kem_table[].
+     */
+    HYBRID_KEM_DEFINE **defined_kems;
+    size_t n_defined_kems;
+    /*
+     * Task 2: heap OSSL_ALGORITHM tables advertising keymgmts_rt/kems_rt (the
+     * cede-filtered-or-static base, whichever this instance serves) PLUS one
+     * row per defined_kems[] entry. Built once at init (hybrid_build_defined_algs)
+     * right after cede is computed, so cede's own decision is never revisited;
+     * NULL when n_defined_kems == 0 (hybrid_query then serves the base tables
+     * unchanged, exactly as before Task 2). Freed at teardown.
+     */
+    OSSL_ALGORITHM *keymgmts_with_defines, *kems_with_defines;
 } HYBRID_PROV_CTX;
 
 /*
@@ -279,6 +334,46 @@ typedef struct {
 typedef struct {
     HYBRID_COMP_SIZES comp[HYBRID_MAX_COMP];
 } HYBRID_SIZES;
+
+/*
+ * A cnf-declared hybrid KEM (issue #112, Approach A, Task 1): heap-owned
+ * counterpart of a static hybrid_kem_table[] row, built at provider init from
+ * "define-kem" parsing (hybrid_prov.c). `info.hybrid_name` and the component
+ * `name`/`group` strings are OPENSSL_strdup'd (the core's conf-value pointers
+ * are not guaranteed to outlive provider init); `sizes` is discovered per
+ * component the same way test/hybrid_sizes_test.c's disc_kem does (G2),
+ * failing init if a component does not resolve. `info.oid = NULL` and
+ * `info.tls_codepoint = 0` always in this MVP (operation-only, never
+ * advertised as a TLS group) — Task 2 appends `info.hybrid_name` to the heap
+ * OSSL_ALGORITHM KEM/KEYMGMT tables and resolves by name against this list;
+ * this task only parses, validates and stores it on HYBRID_PROV_CTX.
+ */
+struct hybrid_kem_define_st {
+    HYBRID_KEM_INFO info;        /* n_comp=2, wire={0,1}, oid=NULL, tls=0 */
+    HYBRID_SIZES sizes;          /* discovered, not looked up in a static table */
+};
+
+/*
+ * Task 2 keymgmt for a cnf-declared hybrid KEM. The static hybrid_kem_table[]
+ * rows get one keymgmt dispatch table PER ROW, generated at compile time
+ * (DECLARE_HYBRID_KMGMT in hybrid_keymgmt.c), because OSSL_FUNC_KEYMGMT_NEW /
+ * _GEN_INIT are called with only (provctx[, selection, params]) — never the
+ * algorithm name that was fetched — so a *shared* dispatch table has no way
+ * to learn which row it is building. A define-kem row has no compile-time
+ * index to hard-code into such a per-row table the way the macro does.
+ *
+ * Fix: HYBRID_MAX_DEFINE_KEM compile-time "slots", each with its own
+ * hybrid_defined_kem_kmgmt_functions[n] dispatch table whose new/gen_init
+ * hard-code the literal slot index n (same shape as DECLARE_HYBRID_KMGMT,
+ * just indexing ctx->defined_kems[n] instead of the static tables). Slot n
+ * is used by hybrid_defined_kems[] (hybrid_prov.c) only when
+ * n < ctx->n_defined_kems for THIS instance, so an unused slot's table is
+ * simply never advertised. hybrid_kem_functions (hybrid_kem.c) needs no
+ * such slot: encaps/decaps already read only key->info / key->sizes
+ * (pointers), set correctly by hybrid_key_new_defined() below, so it is
+ * fully shared across every defined (and static) KEM already.
+ */
+extern const OSSL_DISPATCH *hybrid_defined_kem_kmgmt_functions[HYBRID_MAX_DEFINE_KEM];
 
 /*
  * X-Wing's decapsulation key is a 32-byte seed sk (draft-connolly-cfrg-xwing-kem-11

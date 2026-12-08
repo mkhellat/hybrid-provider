@@ -81,6 +81,40 @@ hybrid_key_new(int is_kem, unsigned int variant,
     return key;
 }
 
+/*
+ * The define-kem counterpart of hybrid_key_new(): builds a KEM-only key from
+ * a cnf-declared row (HYBRID_KEM_DEFINE, issue #112 Task 1) instead of a
+ * compile-time variant index into hybrid_kem_table[]/hybrid_kem_sizes[].
+ * `def` is borrowed (owned by the provider ctx, outlives every key built from
+ * it, same lifetime discipline as the static tables). No cfrg/seed form in
+ * this MVP (plain concatenation only), so cfrg is always NULL.
+ */
+static void *
+hybrid_key_new_defined(const HYBRID_KEM_DEFINE *def,
+                       OSSL_LIB_CTX *libctx, char *propq)
+{
+    HYBRID_KEY *key;
+
+    if (def == NULL) {
+        OPENSSL_free(propq);
+        return NULL;
+    }
+    if ((key = OPENSSL_zalloc(sizeof(*key))) == NULL) {
+        OPENSSL_free(propq);
+        return NULL;
+    }
+    key->libctx = libctx;
+    key->is_kem = 1;
+    key->info = &def->info;
+    key->sizes = &def->sizes;
+    key->cfrg = NULL;
+    key->n_comp = def->info.n_comp;
+    assert(key->n_comp <= HYBRID_MAX_COMP);
+    key->state = HYBRID_HAVE_NOKEYS;
+    key->propq = propq;
+    return key;
+}
+
 /* --- has / match / dup --- */
 
 static int hybrid_kem_has(const void *vkey, int selection)
@@ -1299,6 +1333,10 @@ typedef struct {
     int selection;
     int is_kem;
     unsigned int algo_idx;
+    /* Set only for a define-kem slot (hybrid_defined_kem_gen_init below);
+     * NULL for every static row. Takes precedence over algo_idx in
+     * hybrid_gen(). Borrowed (provider-ctx-owned), outlives this gen ctx. */
+    const HYBRID_KEM_DEFINE *def;
     unsigned int log_mask;      /* the provider instance's HYBRID_LOG */
     int have_seed;              /* derandomized keygen of a seeded row */
     unsigned char seed[HYBRID_CFRG_SEED_LEN];
@@ -1316,7 +1354,9 @@ static void *hybrid_gen(void *vgctx, OSSL_CALLBACK *cb, void *cbarg)
 
     propq = gctx->propq;
     gctx->propq = NULL;
-    key = hybrid_key_new(gctx->is_kem, gctx->algo_idx, gctx->libctx, propq);
+    key = gctx->def != NULL
+        ? hybrid_key_new_defined(gctx->def, gctx->libctx, propq)
+        : hybrid_key_new(gctx->is_kem, gctx->algo_idx, gctx->libctx, propq);
     if (key == NULL)
         return NULL;
     memcpy(key->comp_propq, gctx->comp_propq, sizeof(key->comp_propq));
@@ -1512,3 +1552,112 @@ HYBRID_KEM_LIST(HYBRID_KEM_KMGMT_ROW, HYBRID_KEM_KMGMT_ROW)
     DECLARE_HYBRID_KMGMT(cf, 0, HYBRID_SIG_IDX_##cf);
 HYBRID_SIG_LIST(HYBRID_SIG_KMGMT_ROW)
 #undef HYBRID_SIG_KMGMT_ROW
+
+/*
+ * define-kem keymgmt "slots" (issue #112 Task 2; see the comment on
+ * hybrid_defined_kem_kmgmt_functions in hybrid_prov.h for why these exist:
+ * OSSL_FUNC_KEYMGMT_NEW/_GEN_INIT get only provctx, never the matched
+ * algorithm name, so one dispatch table per define-kem row still needs a
+ * compile-time-literal way to find ITS row). Slot N always reads
+ * ((HYBRID_PROV_CTX *)provctx)->defined_kems[N] — safe because
+ * hybrid_prov.c's hybrid_defined_kems[] only ever advertises slot N's row
+ * under the current instance's own n-th defined name, so the core never
+ * fetches slot N unless ctx->defined_kems[N] exists for that same instance.
+ */
+#define DECLARE_HYBRID_DEFINED_KMGMT(n)                                      \
+    static void *hybrid_defined_kem_##n##_new(void *provctx)                 \
+    {                                                                        \
+        HYBRID_PROV_CTX *ctx = provctx;                                     \
+        OSSL_LIB_CTX *libctx;                                                \
+        HYBRID_KEY *k;                                                      \
+        if (ctx == NULL || (n) >= ctx->n_defined_kems)                      \
+            return NULL;                                                    \
+        libctx = HYBRID_COMPONENT_LIBCTX(ctx);                              \
+        k = hybrid_key_new_defined(ctx->defined_kems[n], libctx, NULL);     \
+        if (k != NULL)                                                      \
+            memcpy(k->comp_propq, ctx->comp_propq, sizeof(k->comp_propq));  \
+        return k;                                                            \
+    }                                                                        \
+    static void *hybrid_defined_kem_##n##_gen_init(void *provctx,            \
+                                                   int selection,            \
+                                                   const OSSL_PARAM params[])\
+    {                                                                        \
+        HYBRID_PROV_CTX *pctx = provctx;                                    \
+        HYBRID_GEN_CTX *gctx;                                               \
+        if (pctx == NULL || (n) >= pctx->n_defined_kems                     \
+                || (selection & (OSSL_KEYMGMT_SELECT_KEYPAIR                 \
+                        | OSSL_KEYMGMT_SELECT_DOMAIN_PARAMETERS)) == 0)      \
+            return NULL;                                                    \
+        gctx = OPENSSL_zalloc(sizeof(*gctx));                               \
+        if (gctx == NULL) return NULL;                                      \
+        gctx->is_kem = 1;                                                    \
+        gctx->def = pctx->defined_kems[n];                                  \
+        gctx->libctx = HYBRID_COMPONENT_LIBCTX(pctx);                       \
+        memcpy(gctx->comp_propq, pctx->comp_propq, sizeof(gctx->comp_propq));\
+        gctx->log_mask = pctx->log_mask;                                    \
+        gctx->selection = selection;                                        \
+        if (!hybrid_gen_set_params(gctx, params)) {                         \
+            hybrid_gen_cleanup(gctx);                                       \
+            return NULL;                                                    \
+        }                                                                   \
+        return gctx;                                                        \
+    }                                                                        \
+    static const OSSL_DISPATCH hybrid_defined_kem_##n##_kmgmt_functions[] = { \
+        { OSSL_FUNC_KEYMGMT_NEW,                                            \
+          (void (*)(void))hybrid_defined_kem_##n##_new },                   \
+        { OSSL_FUNC_KEYMGMT_LOAD, (void (*)(void))hybrid_key_load },        \
+        { OSSL_FUNC_KEYMGMT_FREE, (void (*)(void))hybrid_key_free },        \
+        { OSSL_FUNC_KEYMGMT_HAS, (void (*)(void))hybrid_kem_has },          \
+        { OSSL_FUNC_KEYMGMT_MATCH, (void (*)(void))hybrid_kem_match },      \
+        { OSSL_FUNC_KEYMGMT_DUP, (void (*)(void))hybrid_kem_dup },          \
+        { OSSL_FUNC_KEYMGMT_IMPORT, (void (*)(void))hybrid_import },        \
+        { OSSL_FUNC_KEYMGMT_IMPORT_TYPES,                                  \
+          (void (*)(void))hybrid_kem_imexport_types },                      \
+        { OSSL_FUNC_KEYMGMT_EXPORT, (void (*)(void))hybrid_export },        \
+        { OSSL_FUNC_KEYMGMT_EXPORT_TYPES,                                  \
+          (void (*)(void))hybrid_kem_imexport_types },                      \
+        { OSSL_FUNC_KEYMGMT_GET_PARAMS,                                    \
+          (void (*)(void))hybrid_get_params_fn },                           \
+        { OSSL_FUNC_KEYMGMT_GETTABLE_PARAMS,                               \
+          (void (*)(void))hybrid_kem_gettable_params },                     \
+        { OSSL_FUNC_KEYMGMT_SET_PARAMS,                                    \
+          (void (*)(void))hybrid_set_params_fn },                           \
+        { OSSL_FUNC_KEYMGMT_SETTABLE_PARAMS,                               \
+          (void (*)(void))hybrid_kem_settable_params },                     \
+        { OSSL_FUNC_KEYMGMT_GEN_INIT,                                      \
+          (void (*)(void))hybrid_defined_kem_##n##_gen_init },              \
+        { OSSL_FUNC_KEYMGMT_GEN_SET_PARAMS,                                \
+          (void (*)(void))hybrid_gen_set_params },                          \
+        { OSSL_FUNC_KEYMGMT_GEN_SETTABLE_PARAMS,                           \
+          (void (*)(void))hybrid_gen_settable_params },                     \
+        { OSSL_FUNC_KEYMGMT_GEN, (void (*)(void))hybrid_gen },              \
+        { OSSL_FUNC_KEYMGMT_GEN_CLEANUP,                                   \
+          (void (*)(void))hybrid_gen_cleanup },                             \
+        { 0, NULL }                                                         \
+    }
+
+DECLARE_HYBRID_DEFINED_KMGMT(0);  DECLARE_HYBRID_DEFINED_KMGMT(1);
+DECLARE_HYBRID_DEFINED_KMGMT(2);  DECLARE_HYBRID_DEFINED_KMGMT(3);
+DECLARE_HYBRID_DEFINED_KMGMT(4);  DECLARE_HYBRID_DEFINED_KMGMT(5);
+DECLARE_HYBRID_DEFINED_KMGMT(6);  DECLARE_HYBRID_DEFINED_KMGMT(7);
+DECLARE_HYBRID_DEFINED_KMGMT(8);  DECLARE_HYBRID_DEFINED_KMGMT(9);
+DECLARE_HYBRID_DEFINED_KMGMT(10); DECLARE_HYBRID_DEFINED_KMGMT(11);
+DECLARE_HYBRID_DEFINED_KMGMT(12); DECLARE_HYBRID_DEFINED_KMGMT(13);
+DECLARE_HYBRID_DEFINED_KMGMT(14); DECLARE_HYBRID_DEFINED_KMGMT(15);
+#undef DECLARE_HYBRID_DEFINED_KMGMT
+
+/* HYBRID_MAX_DEFINE_KEM entries, slot order == ctx->defined_kems[] order.
+ * hybrid_prov.c indexes this by i < ctx->n_defined_kems when advertising. */
+const OSSL_DISPATCH *hybrid_defined_kem_kmgmt_functions[HYBRID_MAX_DEFINE_KEM] = {
+    hybrid_defined_kem_0_kmgmt_functions,  hybrid_defined_kem_1_kmgmt_functions,
+    hybrid_defined_kem_2_kmgmt_functions,  hybrid_defined_kem_3_kmgmt_functions,
+    hybrid_defined_kem_4_kmgmt_functions,  hybrid_defined_kem_5_kmgmt_functions,
+    hybrid_defined_kem_6_kmgmt_functions,  hybrid_defined_kem_7_kmgmt_functions,
+    hybrid_defined_kem_8_kmgmt_functions,  hybrid_defined_kem_9_kmgmt_functions,
+    hybrid_defined_kem_10_kmgmt_functions, hybrid_defined_kem_11_kmgmt_functions,
+    hybrid_defined_kem_12_kmgmt_functions, hybrid_defined_kem_13_kmgmt_functions,
+    hybrid_defined_kem_14_kmgmt_functions, hybrid_defined_kem_15_kmgmt_functions,
+};
+#if HYBRID_MAX_DEFINE_KEM != 16
+# error "hybrid_defined_kem_kmgmt_functions slot list must match HYBRID_MAX_DEFINE_KEM"
+#endif

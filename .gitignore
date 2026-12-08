@@ -22,6 +22,9 @@ liboqs/
 .claude/*
 !.claude/settings.json
 
+# Local Cursor agent rules / state — never ship on the fork or upstream.
+.cursor/
+
 # Generated local preview of test/TESTING.md (see the "view rendered" tooling)
 test/TESTING.preview.html
 
