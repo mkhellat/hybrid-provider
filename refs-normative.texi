@@ -1,0 +1,239 @@
+@node Normative References
+@unnumbered Normative References
+
+These entries are the standards, construction drafts, and pinned
+software trees that the formal definitions and the measured claims
+rest on. Informative sources are listed separately.
+
+@table @asis
+@item [RFC10073]
+@anchor{RFC10073}
+M. Ounsworth, J. Gray, M. Pala, J. Klaußner, and S. Fluhrer.
+@cite{Composite Module-Lattice-Based Digital Signature Algorithm
+(ML-DSA) for Use in X.509 Public Key Infrastructure}.
+RFC 10073, Standards Track, November 2026.
+@uref{https://www.rfc-editor.org/rfc/rfc10073}.
+
+@item [RFC10082]
+@anchor{RFC10082}
+M. Ounsworth, J. Gray, J. Klaußner, and D. Van Geest.
+@cite{Composite Module-Lattice-Based Digital Signature Algorithm
+(ML-DSA) for Use in the Cryptographic Message Syntax (CMS)}.
+RFC 10082, Standards Track, November 2026.
+Quarry note: CMS binding for composite ML-DSA; OpenSSL PR 34081
+implements it.
+@uref{https://www.rfc-editor.org/rfc/rfc10082}.
+
+@item [RFC10024]
+@anchor{RFC10024}
+K. Kwiatkowski, P. Kampanakis, B. E. Westerbaan, and D. Stebila.
+@cite{Post-Quantum Traditional (PQ/T) Hybrid Key Agreement Mechanisms
+for TLS 1.3}.
+RFC 10024, Standards Track, August 2026.
+@uref{https://www.rfc-editor.org/rfc/rfc10024}.
+
+@item [RFC9955]
+@anchor{RFC9955}
+N. Bindel, B. Hale, D. Connolly, and F. Driscoll.
+@cite{Hybrid Signature Spectrums}.
+RFC 9955, Informational, July 2026.
+@uref{https://www.rfc-editor.org/rfc/rfc9955}.
+
+@item [RFC9794]
+@anchor{RFC9794}
+F. Driscoll, M. Parsons, and B. Hale.
+@cite{Terminology for Post-Quantum Traditional Hybrid Schemes}.
+RFC 9794, Informational, June 2025.
+@uref{https://www.rfc-editor.org/rfc/rfc9794}.
+
+@item [RFC7696]
+@anchor{RFC7696}
+R. Housley.
+@cite{Guidelines for Cryptographic Algorithm Agility and Selecting
+Mandatory-to-Implement Algorithms}.
+RFC 7696, BCP 201, November 2015.
+@uref{https://www.rfc-editor.org/rfc/rfc7696}.
+
+@item [RFC4949]
+@anchor{RFC4949}
+R. Shirey.
+@cite{Internet Security Glossary, Version 2}.
+RFC 4949, FYI 36, Informational, August 2007.
+@uref{https://www.rfc-editor.org/rfc/rfc4949}.
+
+@item [RFC3552]
+@anchor{RFC3552}
+E. Rescorla and B. Korver.
+@cite{Guidelines for Writing RFC Text on Security Considerations}.
+RFC 3552, BCP 72, July 2003.
+@uref{https://www.rfc-editor.org/rfc/rfc3552}.
+
+@item [RFC8032]
+@anchor{RFC8032}
+S. Josefsson and I. Liusvaara.
+@cite{Edwards-Curve Digital Signature Algorithm (EdDSA)}.
+RFC 8032, Informational, January 2017.
+The quarry cites Section 8.4 for EdDSA malleability.
+@uref{https://www.rfc-editor.org/rfc/rfc8032}.
+
+@item [RFC8017]
+@anchor{RFC8017}
+K. Moriarty (Ed.), B. Kaliski, J. Jonsson, and A. Rusch.
+@cite{PKCS #1: RSA Cryptography Specifications Version 2.2}.
+RFC 8017, Informational, November 2016.
+@uref{https://www.rfc-editor.org/rfc/rfc8017}.
+
+@item [RFC5915]
+@anchor{RFC5915}
+S. Turner and D. Brown.
+@cite{Elliptic Curve Private Key Structure}.
+RFC 5915, Informational, June 2010.
+@uref{https://www.rfc-editor.org/rfc/rfc5915}.
+
+@item [RFC3279]
+@anchor{RFC3279}
+W. Polk, R. Housley, and L. Bassham.
+@cite{Algorithms and Identifiers for the Internet X.509 Public Key
+Infrastructure Certificate and Certificate Revocation List (CRL)
+Profile}.
+RFC 3279, Standards Track, April 2002.
+@uref{https://www.rfc-editor.org/rfc/rfc3279}.
+
+@item [FIPS203]
+@anchor{FIPS203}
+National Institute of Standards and Technology.
+@cite{Module-Lattice-Based Key-Encapsulation Mechanism Standard}.
+FIPS 203, 13 August 2024.
+DOI 10.6028/NIST.FIPS.203.
+@uref{https://doi.org/10.6028/NIST.FIPS.203}.
+
+@item [FIPS204]
+@anchor{FIPS204}
+National Institute of Standards and Technology.
+@cite{Module-Lattice-Based Digital Signature Standard}.
+FIPS 204, 13 August 2024.
+DOI 10.6028/NIST.FIPS.204.
+@uref{https://doi.org/10.6028/NIST.FIPS.204}.
+
+@item [FIPS202]
+@anchor{FIPS202}
+National Institute of Standards and Technology.
+@cite{SHA-3 Standard: Permutation-Based Hash and Extendable-Output
+Functions}.
+FIPS 202, August 2015.
+DOI 10.6028/NIST.FIPS.202.
+@uref{https://doi.org/10.6028/NIST.FIPS.202}.
+
+@item [FIPS140-3]
+@anchor{FIPS140-3}
+National Institute of Standards and Technology.
+@cite{Security Requirements for Cryptographic Modules}.
+FIPS 140-3, 22 March 2019.
+DOI 10.6028/NIST.FIPS.140-3.
+@uref{https://doi.org/10.6028/NIST.FIPS.140-3}.
+
+@item [SP800-227]
+@anchor{SP800-227}
+G. Alagic, E. Barker, L. Chen, D. Moody, A. Robinson, H. Silberg,
+and N. Waller.
+@cite{Recommendations for Key-Encapsulation Mechanisms}.
+NIST SP 800-227, September 2025 (final 18 September 2025).
+DOI 10.6028/NIST.SP.800-227.
+@uref{https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-227.pdf}.
+
+@item [DRAFT-COMPOSITE-KEM-24]
+@anchor{DRAFT-COMPOSITE-KEM-24}
+@anchor{COMPOSITE-KEM-24}
+@anchor{I-D.ietf-lamps-pq-composite-kem-24}
+M. Ounsworth, J. Gray, M. Pala, J. Klaußner, and S. Fluhrer.
+@cite{Composite ML-KEM for use in X.509 Public Key Infrastructure}.
+Internet-Draft draft-ietf-lamps-pq-composite-kem-24, 4 December 2026.
+@uref{https://datatracker.ietf.org/doc/html/draft-ietf-lamps-pq-composite-kem-24}.
+
+@item [DRAFT-SONG-FRODOKEM-02]
+@anchor{DRAFT-SONG-FRODOKEM-02}
+@anchor{I-D.song-lamps-pq-composite-frodokem}
+X. Song, M. Chen, J. Gray, and G. Li.
+@cite{Composite FrodoKEM for use in X.509 Public Key Infrastructure}.
+Internet-Draft draft-song-lamps-pq-composite-frodokem-02,
+15 November 2026.
+@uref{https://datatracker.ietf.org/doc/draft-song-lamps-pq-composite-frodokem/}.
+
+@item [DRAFT-CHEN-FNDSA-00]
+@anchor{DRAFT-CHEN-FNDSA-00}
+M. Chen, M. Zhang, and X. Song.
+@cite{Composite FN-DSA for use in X.509 Public Key Infrastructure}.
+Internet-Draft draft-chen-lamps-fndsa-composite-sigs-00,
+22 October 2026.
+@uref{https://datatracker.ietf.org/doc/draft-chen-lamps-fndsa-composite-sigs/}.
+
+@item [HYBRID-e143b62]
+@anchor{HYBRID-e143b62}
+baentsch/hybrid-provider.
+@cite{hybrid-provider source tree at the measurement snapshot}.
+Commit @code{e143b627744c1b1c86da80d7cfbadabd9f93ffa3}
+(@code{e143b62}), 9 December 2026,
+@cite{fix: serve no hybrid signature below OpenSSL 3.2 (#268)}.
+Measured figures and file:line cites in this report refer to this
+tree unless a later pin is named.
+@uref{https://github.com/baentsch/hybrid-provider/tree/e143b62}.
+
+@item [HYBRID-21b89a6]
+@anchor{HYBRID-21b89a6}
+baentsch/hybrid-provider.
+@cite{hybrid-provider source tree at the issue-246 measurement}.
+Commit @code{21b89a6827ad18e242}@*
+@code{ef6f6fed96ba9390ffa82f}
+(@code{21b89a6}), 8 December 2026,
+@cite{Keep the public half when importing a KEM key pair (#240) (#243)}.
+Used for the line-count comparison with @code{e143b62}.
+@uref{https://github.com/baentsch/hybrid-provider/tree/21b89a6}.
+
+@item [HYBRID-5962c7b]
+@anchor{HYBRID-5962c7b}
+baentsch/hybrid-provider.
+@cite{fix: composites take components from any provider absent
+config (#225) (#285)}.
+Commit @code{5962c7b7998a9d12}@*
+@code{48b173f5c1d33cd0ebb7286b}
+(@code{5962c7b}), 12 December 2026.
+File:line cites for per-half routing after the default-pin
+removal refer to this tree.
+@uref{https://github.com/baentsch/hybrid-provider/tree/5962c7b}.
+
+@item [HYBRID-d636bc9]
+@anchor{HYBRID-d636bc9}
+baentsch/hybrid-provider.
+@cite{feat: composite FrodoKEM
+(draft-song-lamps-pq-composite-frodokem-02) (#294)}.
+Commit @code{d636bc903a2e5acc}@*
+@code{8f84a8343d5910d4d4cb7ad2}
+(@code{d636bc9}), 13 December 2026.
+Prototype FrodoKEM rows are described as of this pin; they were not
+re-measured with the @code{e143b62} probes.
+@uref{https://github.com/baentsch/hybrid-provider/tree/d636bc9}.
+
+@item [HYBRID-60982e4]
+@anchor{HYBRID-60982e4}
+baentsch/hybrid-provider.
+@cite{fix: composite EC private keys omit ECPrivateKey.publicKey
+(#297)}.
+Commit @code{60982e4779edca009f}@*
+@code{8bfe1b8d94b1b03dca2867}
+(@code{60982e4}), 14 December 2026.
+File:line cites for experimental KEM rows after the EC encoding
+change refer to this tree.
+@uref{https://github.com/baentsch/hybrid-provider/tree/60982e4}.
+
+@item [OPENSSL-c4ed237]
+@anchor{OPENSSL-c4ed237}
+@anchor{OPENSSL-C4ED237}
+The OpenSSL Project.
+@cite{OpenSSL source tree used for classical EC file:line cites}.
+Commit @code{c4ed237d96af2817dbe39b546fdf6f7a06478c7b}
+(@code{c4ed237}), 29 October 2026,
+@cite{DOC: remove non-const duplicate i2d_TYPE synopsis lines}.
+Files named in the quarry: @code{crypto/ec/ecdsa_ossl.c},
+@code{crypto/evp/keymgmt_lib.c}, @code{crypto/ec/ec_lib.c}.
+@uref{https://github.com/openssl/openssl/tree/c4ed237}.
+@end table

@@ -1,0 +1,170 @@
+@node Suggestion
+@chapter Suggestion
+
+On this evidence the suggestion is option 1: keep both tiers, with
+three conditions. The experimental-tier part is pending one
+experiment, named after the conditions.
+
+The suggestion is a product verdict. The research prospectus --- what
+a composite tier could answer, which instruments exist, which
+foundational theorems remain open --- is not restated here. It
+lives in @ref{Runnable questions} and @ref{Instruments and investigations}.
+Every limit in @ref{Limits} applies.
+
+@cindex option 1
+@cindex suggestion
+@cindex question 5
+@cindex cede-to-default
+
+@menu
+* Recommended option::
+* Conditions::
+* Next experiment::
+* Bridge (Suggestion)::
+@end menu
+
+@node Recommended option
+@section Recommended option
+
+Keep the standardized tier and the experimental tier. Withdraw a
+row when its research component is broken or dropped by NIST. State
+the experimental tier's purpose next to the code. None of the three
+conditions depends on the default-provider pin: @srcref{https://github.com/baentsch/hybrid-provider/pull/285, PR 285} closed issue
+@srcref{https://github.com/baentsch/hybrid-provider/issues/225, 225} and removed it, so option 1 no longer carries any pinning work.
+
+What argues against this suggestion: no one has stated a research
+use (@pxref{Demand}), and none of the seven questions has been run
+yet (@pxref{Runnable questions}); tests, scripts and CI did not get
+cheaper with @srcref{https://github.com/baentsch/hybrid-provider/issues/244, issue 244} (@pxref{Alternatives and side matters}); and
+oqs-provider's reason for dropping its composites, that they are
+leaving the experimental phase, applies to the standardized tier
+(@pxref{Limits}).
+
+@node Conditions
+@section Conditions
+
+@enumerate
+@item
+@strong{Keep the standardized tier.} It holds what neither OpenSSL
+PR offers yet: composite KEMs (12 rows) and composite TLS code
+points. The first-release checklist still requires submitting
+these composites to the IETF Hackathon corpus
+(@file{docs/release-checklist.md}:26--39). Their known-answer tests
+were also, at @srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}}, the only outside check on the
+combiner code that the experimental tier shares (@srcref{https://github.com/baentsch/hybrid-provider/pull/294, PR 294}'s FrodoKEM
+vectors now check it too). hybrid-provider already has a
+cede-to-default mechanism: when OpenSSL's default provider serves
+the same composite, hybrid-provider withdraws its own row, one OID
+at a time (@file{design.md}:335--337, 1322). So as the OpenSSL PRs
+land, the overlap retires itself; no separate step is needed.
+
+@item
+@strong{Keep the experimental tier, and state its purpose.} It adds
+little of its own. In the provider code it is table rows read by
+the same functions as the standardized tier
+(@file{composite_sig_prov.h}, @file{composite_kem_prov.h}). In the
+tests and scripts, by the count at @srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}} recorded in
+@file{FALSIFY_SUGGESTION.md}, no file is experimental-only:
+2,373 test C lines and 993 script lines, 3,366 in all, cover the
+experimental tier and are shared with the standardized tier. Next to it, state the research questions it
+serves (@pxref{Runnable questions}), its threat model and its
+accepted risk. Curate the SNOVA L3 and L5 rows and the CROSS row
+(@pxref{Experimental-tier risks}). Cite the combiner analysis, as
+@srcref{https://datatracker.ietf.org/doc/html/draft-ietf-lamps-pq-composite-kem-24, draft -24} section 9.2.4 asks: Starfighters for the FrodoKEM and HQC
+rows; Best of Both for BIKE's C2PRI. Using that BIKE bound inside
+the QSF theorem with a raw P-curve half is an inference neither
+paper states (@pxref{Combiner math}). That citation is
+paper-level only. What would connect it to the rows as built is a
+check that the analysed HQC and BIKE versions match liboqs, and the
+ciphertext bit-flip regression test listed under the smaller items
+below. Neither has been done; until both are, these rows rest on
+paper-level coverage and a reading of the liboqs code.
+
+@item
+@strong{Withdraw a row when its research component is broken or
+dropped by NIST.} The mechanism already exists: withdrawn rows stop
+decoding (@bibref{HYBRID-PR-267}).
+@end enumerate
+
+@node Next experiment
+@section Next experiment
+
+@ref{Runnable questions} is a prospectus. The seven questions are
+what this tier would let someone answer; this report answers none
+of them. No one has stated a need for them (@pxref{Demand}). That
+is an absence of stated demand, not proof that the tier has no
+value. But without an experiment that is actually run, conditions 2
+and 3 amount to keeping code, not doing research. So the
+experimental-tier part of this suggestion is pending one next
+experiment: @strong{question 5}.
+
+@srcref{https://github.com/baentsch/hybrid-provider/pull/294, PR 294} (@srcref{https://github.com/baentsch/hybrid-provider/tree/d636bc9, @code{d636bc9}}) already added the @srcref{https://datatracker.ietf.org/doc/draft-song-lamps-pq-composite-frodokem/, draft-song FrodoKEM}
+combinations as rows and reports that they match every field of the
+draft's published test vectors and decrypt its reference
+implementation's artifacts @bibref{DRAFT-SONG-FRODOKEM-02}
+@bibref{IETF-HACKATHON-PQC-CERTS}; neither comparison has been re-run here.
+The experiment is to reproduce that comparison independently,
+extend it to inputs the vectors do not cover (they hold only valid
+artifacts, so they cannot show whether both implementations choose
+alike where the draft leaves a choice open), and trace each
+disagreement to the draft text.
+
+Upstream has already met a gap of the same kind, where the vectors
+fix what is decoded, not what a fresh key produces: @srcref{https://github.com/baentsch/hybrid-provider/pull/297, PR 297}
+(@srcref{https://github.com/baentsch/hybrid-provider/tree/60982e4, @code{60982e4}}) found that every composite with an EC component
+wrote freshly generated private keys outside the specs' single
+encoding, and its message notes that ``Keys decoded from a file
+re-encoded as read, which is why the KATs did not see it''. The PR
+@srcref{https://github.com/baentsch/hybrid-provider/pull/294, 294} rows are a separate prototype tier, but they use the
+experimental tier's combiner and take FrodoKEM from oqsprovider as
+its Frodo rows do, so this is the closest outside check the
+experimental tier has; its own rows still have none. If it is not
+run, the case for the experimental tier is what @ref{Demand} found.
+
+Question 5 is independent of the foundational preprint work in
+@ref{Instruments and investigations}. The open joint QSF/BIKE
+theorem, and the other paper-level gaps, do not block this
+measurement.
+
+@subheading Smaller items
+
+Useful under any option except 4. Issue 225's
+fixed-default-provider pin is already gone in
+@srcref{https://github.com/baentsch/hybrid-provider/pull/285, PR 285}, and the
+@srcref{https://datatracker.ietf.org/doc/draft-song-lamps-pq-composite-frodokem/, draft-song FrodoKEM} rows already landed in
+@srcref{https://github.com/baentsch/hybrid-provider/pull/294, PR 294}:
+
+@itemize
+@item
+A regression test that flips ciphertext bits (padding, salt) in the
+experimental KEM rows and checks that the shared secret changes.
+With the HQC/BIKE version check, this is what condition 2's
+citation needs to apply to the rows as built.
+
+@item
+For the @bibref{RFC10073} section 9.1 pattern (question 2 in
+@ref{Runnable questions}): forward the classical half's FIPS
+approved-service indicator to the composite's caller; and document
+that storing a composite key exports the classical private key, and
+that the prehash digest follows OpenSSL's global default
+properties.
+@end itemize
+
+@node Bridge (Suggestion)
+@section Bridge
+
+@strong{Established as a suggestion, not as a theorem.} Option 1,
+with the three conditions above, on the evidence of Chapters 7--12.
+The experimental-tier half of that suggestion is pending an
+independent run of question 5.
+
+@strong{Not established.} That anyone will run question 5. That
+the experimental rows are sound as built. That stated demand will
+appear.
+
+@strong{Next.} The appendices. @ref{Combiner math}
+keeps the IND-CCA, C2PRI and binding claims, and keeps the
+paper-level versus as-built distinction. @ref{Probe methods}
+and @ref{Falsification index} point at the release
+assets that support the measured figures; they do not add new
+verdicts.

@@ -1,0 +1,659 @@
+@node Informative References
+@unnumbered Informative References
+
+These entries are literature, status reports, tools, and current-main
+or discussion sources. They do not by themselves support a measured
+software claim; those claims cite a Normative pin.
+
+@table @asis
+@item [HYBRID-ISSUE-246]
+@anchor{HYBRID-ISSUE-246}
+baentsch/hybrid-provider.
+@cite{Should hybrid-provider drop its composite (LAMPS) support?}
+GitHub issue baentsch/hybrid-provider#246, 8 December 2026.
+@uref{https://github.com/baentsch/hybrid-provider/issues/246}.
+
+@item [COMPOSITE-PROVIDER]
+@anchor{COMPOSITE-PROVIDER}
+CompositeCrypto.
+@cite{composite-provider: Implementation of ML-DSA and ML-KEM
+composite standards}.
+GitHub repository, current @code{main}.
+@uref{https://github.com/CompositeCrypto/composite-provider}.
+
+@item [OPENSSL-PR-32886]
+@anchor{OPENSSL-PR-32886}
+The OpenSSL Project.
+@cite{ML-DSA Composite signatures and key implementation}.
+GitHub pull request openssl/openssl#32886, opened 18 September 2026,
+still open at the time of writing.
+@uref{https://github.com/openssl/openssl/pull/32886}.
+
+@item [OPENSSL-PR-34081]
+@anchor{OPENSSL-PR-34081}
+The OpenSSL Project.
+@cite{Add RFC 10073 composite signatures and RFC 10082 CMS support}.
+GitHub pull request openssl/openssl#34081, opened 30 November 2026,
+still open at the time of writing.
+@uref{https://github.com/openssl/openssl/pull/34081}.
+
+@item [LIBPKI]
+@anchor{LIBPKI}
+OpenCA.
+@cite{libpki: Easy-to-use high-level library for PKI-enabled
+applications}.
+GitHub repository openca/libpki, current default branch.
+Quarry note: last commit 29 August 2024.
+@uref{https://github.com/openca/libpki}.
+
+@item [PQCTODAY-HSM]
+@anchor{PQCTODAY-HSM}
+pqctoday-org.
+@cite{pqctoday-hsm: softhsm emulation with PKCS#11 v3.2 and PQC
+support}.
+GitHub repository, current @code{main}.
+@uref{https://github.com/pqctoday-org/pqctoday-hsm}.
+
+@item [OQS-PROVIDER]
+@anchor{OQS-PROVIDER}
+Open Quantum Safe.
+@cite{oqs-provider: OpenSSL 3+ provider containing post-quantum
+algorithms}.
+GitHub repository, current @code{main} as of the uniqueness search
+(not a pinned SHA).
+@uref{https://github.com/open-quantum-safe/oqs-provider}.
+
+@item [OQS-PR-687]
+@anchor{OQS-PR-687}
+Open Quantum Safe.
+@cite{Remove Composite Signature logic, templating, and
+documentation.}
+GitHub pull request open-quantum-safe/oqs-provider#687, merged
+14 July 2025.
+@uref{https://github.com/open-quantum-safe/oqs-provider/pull/687}.
+
+@item [OQS-PR-707]
+@anchor{OQS-PR-707}
+Open Quantum Safe.
+@cite{follow upstream and fixup Composites removal}.
+GitHub pull request open-quantum-safe/oqs-provider#707, merged
+1 October 2025.
+@uref{https://github.com/open-quantum-safe/oqs-provider/pull/707}.
+
+@item [OQS-DISC-701-C14370013]
+@anchor{OQS-DISC-701-C14370013}
+Open Quantum Safe.
+Comment on @cite{OQS Provider Wish List}.
+GitHub discussion open-quantum-safe/oqs-provider#701,
+discussioncomment-14370013, 11 September 2025.
+@uref{https://github.com/open-quantum-safe/oqs-provider/discussions/701#discussioncomment-14370013}.
+
+@item [OQS-DISC-701-C14370392]
+@anchor{OQS-DISC-701-C14370392}
+Open Quantum Safe.
+Comment on @cite{OQS Provider Wish List}.
+GitHub discussion open-quantum-safe/oqs-provider#701,
+discussioncomment-14370392, 11 September 2025.
+@uref{https://github.com/open-quantum-safe/oqs-provider/discussions/701#discussioncomment-14370392}.
+
+@item [COMPOSITE-CMS-SCRIPT]
+@anchor{COMPOSITE-CMS-SCRIPT}
+@anchor{COMPOSITE-PROVIDER-CMS}
+CompositeCrypto.
+@cite{gen_composite_cms_v3.sh}.
+File on CompositeCrypto/@/composite-provider @code{main}.
+The quarry records that this script was not run for the report.
+@uref{https://github.com/CompositeCrypto/composite-provider/blob/main/scripts/gen_composite_cms_v3.sh}.
+
+@item [IETF-HACKATHON-PQC-CERTS]
+@anchor{IETF-HACKATHON-PQC-CERTS}
+@anchor{PQC-CERTS-HACKATHON}
+IETF Hackathon.
+@cite{pqc-certificates: Post-quantum cryptography certificates}.
+GitHub repository, including
+@code{providers/composite-frodokem-ref-impl}.
+@uref{https://github.com/IETF-Hackathon/pqc-certificates}.
+
+@item [PQHYBRIDSIGN]
+@anchor{PQHYBRIDSIGN}
+QuipNetwork.
+@cite{pqhybridsign: Hybrid post-quantum signatures in Rust}.
+GitHub repository, current @code{main}.
+@uref{https://github.com/QuipNetwork/pqhybridsign}.
+
+@item [EPRINT-2026-1416]
+@anchor{EPRINT-2026-1416}
+@anchor{EPRINT2026-1416}
+M. Lee, M. Sim, S. Eum, S. Cho, Y. Hyoung, and H. Seo.
+@cite{Beyond Size: Do Hybrid PQC Certificates Actually Enforce the
+Classical--PQC Binding? A Cost-and-Security Study}.
+Cryptology ePrint Archive, Paper 2026/1416, 2026.
+@uref{https://eprint.iacr.org/2026/1416}.
+
+@item [ARXIV-2607-20800]
+@anchor{ARXIV-2607-20800}
+@anchor{ARXIV2607.20800}
+T. Kim, B. Chung, K. Kim, and Y. Kang.
+@cite{Classical Acceptance Is Not Hybrid Authentication: Validation
+Policy and Lifecycle Management of Hybrid X.509 Certificates in
+Deployed Open-Source Stacks}.
+arXiv:2607.20800v3, 12 August 2026.
+@uref{https://arxiv.org/abs/2607.20800}.
+
+@item [ARXIV-2511-00111]
+@anchor{ARXIV-2511-00111}
+@anchor{ARXIV2511.00111}
+A. C. H. Chen.
+@cite{A Comparative Study of Hybrid Post-Quantum Cryptographic X.509
+Certificate Schemes}.
+arXiv:2511.00111, 30 October 2025.
+The arXiv record notes that the paper is in Chinese.
+@uref{https://arxiv.org/abs/2511.00111}.
+
+@item [OQS-ISSUE-847-C7103235888]
+@anchor{OQS-ISSUE-847-C7103235888}
+Open Quantum Safe.
+Comment on @cite{Split out support for hybrid algorithms}.
+GitHub issue open-quantum-safe/oqs-provider#847,
+issuecomment-7103235888, 23 November 2026.
+Quarry quotation: ``hybrids and composite remain an active area of
+development and experimentation''.
+@uref{https://github.com/open-quantum-safe/oqs-provider/issues/847#issuecomment-7103235888}.
+
+@item [OQS-DISC-624-C11988585]
+@anchor{OQS-DISC-624-C11988585}
+Open Quantum Safe.
+Comment on @cite{NIST PQC certification composite vs hybrid
+approach.}
+GitHub discussion open-quantum-safe/oqs-provider#624,
+discussioncomment-11988585, 28 January 2025.
+Quarry quotation: ``That actually makes a lot of sense''.
+@uref{https://github.com/open-quantum-safe/oqs-provider/discussions/624#discussioncomment-11988585}.
+
+@item [OQS-PR-317]
+@anchor{OQS-PR-317}
+Open Quantum Safe.
+@cite{Implementation of Composite Sig}.
+GitHub pull request open-quantum-safe/oqs-provider#317, opened
+12 December 2023, merged 19 March 2024.
+Implemented draft-ounsworth-pq-composite-sigs version 10.
+@uref{https://github.com/open-quantum-safe/oqs-provider/pull/317}.
+
+@item [OQS-PR-687-C3057791996]
+@anchor{OQS-PR-687-C3057791996}
+Open Quantum Safe.
+Comment on @cite{Remove Composite Signature logic, templating, and
+documentation.}
+GitHub pull request open-quantum-safe/oqs-provider#687,
+issuecomment-3057791996, 10 July 2025.
+@uref{https://github.com/open-quantum-safe/oqs-provider/pull/687#issuecomment-3057791996}.
+
+@item [OQS-PR-855]
+@anchor{OQS-PR-855}
+Open Quantum Safe.
+@cite{User-level hybrid algorithm disablement}.
+GitHub pull request open-quantum-safe/oqs-provider#855, opened
+26 October 2026, closed 17 December 2026.
+@uref{https://github.com/open-quantum-safe/oqs-provider/pull/855}.
+
+@item [NAMIRIAL-PQC-2025]
+@anchor{NAMIRIAL-PQC-2025}
+@anchor{NAMIRIAL-PQC6}
+P. Campegiani, G. Di Clemente, S. Migliaccio, S. Pignoli,
+G. Cesare, and D. Riccardi.
+@cite{Namirial's explorations regarding recent PQC solutions}.
+NIST Sixth PQC Standardization Conference slides, 2025.
+Quarry note: Namirial uses inverted terminology (``composite'' for
+concatenation).
+@uref{https://csrc.nist.gov/csrc/media/events/2025/sixth-pqc-standardization-conference/namirials%20explorations%20regarding%20recent%20pqc%20solutions.pdf}.
+
+@item [HYBRID-ISSUE-244]
+@anchor{HYBRID-ISSUE-244}
+@anchor{HYBRID-244}
+baentsch/hybrid-provider.
+@cite{DRY refactor: composite encoder/decoder near-copies, test
+helper drift, duplication guard}.
+GitHub issue baentsch/hybrid-provider#244, 7 December 2026.
+@uref{https://github.com/baentsch/hybrid-provider/issues/244}.
+
+@item [HYBRID-PR-270]
+@anchor{HYBRID-PR-270}
+baentsch/hybrid-provider.
+@cite{refactor: share the provider's small repeated blocks (#244)}.
+GitHub pull request baentsch/hybrid-provider#270, merged
+10 December 2026.
+@uref{https://github.com/baentsch/hybrid-provider/pull/270}.
+
+@item [HYBRID-PR-294]
+@anchor{HYBRID-PR-294}
+baentsch/hybrid-provider.
+@cite{feat: composite FrodoKEM
+(draft-song-lamps-pq-composite-frodokem-02)}.
+GitHub pull request baentsch/hybrid-provider#294, merged
+13 December 2026.
+The measured pin for that merge is [HYBRID-d636bc9].
+@uref{https://github.com/baentsch/hybrid-provider/pull/294}.
+
+@item [EPRINT-2026-237]
+@anchor{EPRINT-2026-237}
+@anchor{EPRINT2026-237}
+M. Bros, T. H. Le, J. Lichtinger, B. Minaud, R. Perlner,
+D. Smith-Tone, and C. Valenzuela.
+@cite{Exploiting SNOVA's Structure in the Wedge Product Attack}.
+Cryptology ePrint Archive, Paper 2026/237, 2026.
+A minor revision of an IACR publication in ASIACRYPT 2026.
+@uref{https://eprint.iacr.org/2026/237}.
+
+@item [NIST-SNOVA-2025]
+@anchor{NIST-SNOVA-2025}
+H. Le, M. Bros, J. Lichtinger, B. Minaud, R. Perlner,
+D. Smith-Tone, and C. Valenzuela.
+@cite{Exploiting SNOVA's Structure in the Wedge Product Attack}.
+NIST presentation, 2025 (slides version 1.7).
+@uref{https://csrc.nist.gov/csrc/media/presentations/2025/exploiting-snova-s-structure/exploiting%20snovas_structure-le_1.7.pdf}.
+
+@item [EPRINT-2026-2181]
+@anchor{EPRINT-2026-2181}
+@anchor{EPRINT2026-2181}
+S.-P. Merz and L. Ran.
+@cite{Attacking UOV-based Signatures with Schur--Macaulay Matrices}.
+Cryptology ePrint Archive, Paper 2026/2181, 2026.
+@uref{https://eprint.iacr.org/2026/2181}.
+
+@item [NISTIR-8610]
+@anchor{NISTIR-8610}
+@anchor{NIST.IR.8610}
+G. Alagic, M. Bros, P. Ciadoux, Q. Dang, T. Dang, J. Kelsey,
+J. Lichtinger, Y.-K. Liu, C. Miller, D. Moody, R. Peralta,
+R. Perlner, A. Robinson, H. Silberg, D. Smith-Tone, and N. Waller.
+@cite{Status Report on the Second Round of the Additional Digital
+Signature Schemes for the NIST Post-Quantum Cryptography
+Standardization Process}.
+NIST IR 8610, May 2026 (final 14 May 2026).
+DOI 10.6028/NIST.IR.8610.
+@uref{https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8610.pdf}.
+
+@item [LIBOQS-CROSS]
+@anchor{LIBOQS-CROSS}
+Open Quantum Safe.
+@cite{CROSS}.
+liboqs algorithm page: CROSS, specification version 2.2 with PQClean
+and OQS patches; OQS support tier 3; actively maintained.
+@uref{https://openquantumsafe.org/liboqs/algorithms/sig/cross}.
+
+@item [EPRINT-2025-1397]
+@anchor{EPRINT-2025-1397}
+@anchor{EPRINT2025-1397}
+D. Connolly, K. Hövelmanns, A. Hülsing, S. Kousidis, and
+M. Meijers.
+@cite{Starfighters---On the General Applicability of X-Wing}.
+Cryptology ePrint Archive, Paper 2025/1397, 2025.
+Published at the 2026 IEEE Symposium on Security and Privacy.
+DOI 10.1109/SP63933.2026.00143.
+@uref{https://eprint.iacr.org/2025/1397}.
+
+@item [EPRINT-2025-1444]
+@anchor{EPRINT-2025-1444}
+@anchor{EPRINT2025-1444}
+G. Alagic, F. Bajaj, and A. Kocoglu.
+@cite{The Best of Both KEMs: Securely Combining KEMs in
+Post-Quantum Hybrid Schemes}.
+Cryptology ePrint Archive, Paper 2025/1444, 2025.
+@uref{https://eprint.iacr.org/2025/1444}.
+
+@item [IETF126-LAMPS]
+@anchor{IETF126-LAMPS}
+LAMPS Working Group.
+@cite{Minutes IETF126: lamps}.
+IETF 126, Vienna, 23 July 2026. minutes-126-lamps-00.
+@uref{https://datatracker.ietf.org/doc/minutes-126-lamps/}.
+
+@item [HYBRID-ISSUE-225]
+@anchor{HYBRID-ISSUE-225}
+@anchor{HYBRID-225}
+baentsch/hybrid-provider.
+@cite{Composites pin components to the default provider absent
+config (provider-agnostic composition)}.
+GitHub issue baentsch/hybrid-provider#225, 4 December 2026;
+closed 12 December 2026.
+@uref{https://github.com/baentsch/hybrid-provider/issues/225}.
+
+@item [HYBRID-PR-262]
+@anchor{HYBRID-PR-262}
+baentsch/hybrid-provider.
+@cite{refactor: one keymgmt for both composite families (#244)}.
+GitHub pull request baentsch/hybrid-provider#262, merged
+9 December 2026.
+@uref{https://github.com/baentsch/hybrid-provider/pull/262}.
+
+@item [BOUNCYCASTLE-SPECS]
+@anchor{BOUNCYCASTLE-SPECS}
+Legion of the Bouncy Castle Inc.
+@cite{Bouncy Castle Specification & Interoperability}.
+Specifications page, 2026.
+@uref{https://bouncycastle.org/specifications.html}.
+
+@item [DIR-PQC-APPENDIX-2026]
+@anchor{DIR-PQC-APPENDIX-2026}
+Daiwa Institute of Research Ltd.
+@cite{Supplementary Material for Proof of Concept Conducted at
+Daiwa Securities Group}.
+22 July 2026.
+@uref{https://www.dir.co.jp/english/research/report/others/qprg5n000000045n-att/20260722_pqc_appendix.pdf}.
+
+@item [FIPS140-3-IG]
+@anchor{FIPS140-3-IG}
+NIST Cryptographic Module Validation Program.
+@cite{FIPS 140-3 Implementation Guidance}.
+Announcement page; quarry cites IG D.S (Key Encapsulation
+Mechanisms).
+Latest IG listed on the page: 3 December 2026.
+@uref{https://csrc.nist.gov/projects/cryptographic-module-validation-program/fips-140-3-ig-announcements}.
+
+@item [LIBOQS-HQC-MAIN]
+@anchor{LIBOQS-HQC-MAIN}
+@anchor{LIBOQS-HQC-KEM}
+Open Quantum Safe.
+@cite{hqc-kem.c}.
+File @code{src/kem/hqc/pqc-hqc_hqc_common/hqc-kem.c} on
+open-quantum-safe/liboqs @code{main}.
+@uref{https://github.com/open-quantum-safe/liboqs/blob/main/src/kem/hqc/pqc-hqc_hqc_common/hqc-kem.c}.
+
+@item [HQC-SPEC-5.1]
+@anchor{HQC-SPEC-5.1}
+P. Gaborit, C. Aguilar-Melchor, N. Aragon, S. Bettaieb, L. Bidoux,
+O. Blazy, J.-C. Deneuville, E. Persichetti, G. Zémor, J. Bos,
+A. Dion, J. Lacan, J.-M. Robert, P. Véron, P. L. Barreto,
+S. Ghosh, S. Gueron, T. Güneysu, R. Misoczki,
+J. Richter-Brockmann, N. Sendrier, J.-P. Tillich, and V. Vasseur.
+@cite{Hamming Quasi-Cyclic (HQC)}.
+Specification version 5.1, 9 November 2026.
+@uref{https://pqc-hqc.org/doc/hqc_specifications_v5.1.pdf}.
+
+@item [BIKE-SPEC-5.2]
+@anchor{BIKE-SPEC-5.2}
+N. Aragon, P. S. L. M. Barreto, S. Bettaieb, L. Bidoux, O. Blazy,
+J.-C. Deneuville, P. Gaborit, S. Ghosh, S. Gueron, T. Güneysu,
+C. Aguilar Melchor, R. Misoczki, E. Persichetti,
+J. Richter-Brockmann, N. Sendrier, J.-P. Tillich, V. Vasseur, and
+G. Zémor.
+@cite{BIKE: Bit Flipping Key Encapsulation}.
+Specification version 5.2, 10 October 2024.
+@uref{https://bikesuite.org/files/v5.2/BIKE_Spec.2024.10.10.1.pdf}.
+
+@item [HYBRID-PR-267]
+@anchor{HYBRID-PR-267}
+baentsch/hybrid-provider.
+@cite{fix: decoders free an unloaded key and decline withdrawn
+rows}.
+GitHub pull request baentsch/hybrid-provider#267, merged
+9 December 2026.
+@uref{https://github.com/baentsch/hybrid-provider/pull/267}.
+
+@item [HARNIK-2005]
+@anchor{HARNIK-2005}
+D. Harnik, J. Kilian, M. Naor, O. Reingold, and A. Rosen.
+@cite{On Robust Combiners for Oblivious Transfer and other
+Primitives}.
+EUROCRYPT 2005.
+Quarry note: full text linked from the abstract page as PostScript.
+@uref{https://www.wisdom.weizmann.ac.il/~naor/PAPERS/robust_abs.html}.
+
+@item [EPRINT-2005-187]
+@anchor{EPRINT-2005-187}
+M. O. Rabin.
+@cite{How To Exchange Secrets with Oblivious Transfer}.
+Cryptology ePrint Archive, Paper 2005/187.
+Harvard University Technical Report 81.
+The quarry links this URL on the phrase ``oblivious transfer''.
+@uref{https://eprint.iacr.org/2005/187}.
+
+@item [EPRINT-2002-135]
+@anchor{EPRINT-2002-135}
+A. Herzberg.
+@cite{Folklore, Practice and Theory of Robust Combiners}.
+Cryptology ePrint Archive, Paper 2002/135.
+Quarry note: current version uses this title; Proposition 4.
+Extended abstract, titled ``On Tolerant Cryptographic
+Constructions'', presented at CT-RSA 2005.
+@uref{https://eprint.iacr.org/2002/135}.
+
+@item [EPRINT-2017-460]
+@anchor{EPRINT-2017-460}
+N. Bindel, U. Herath, M. McKague, and D. Stebila.
+@cite{Transitioning to a Quantum-Resistant Public Key
+Infrastructure}.
+Cryptology ePrint Archive, Paper 2017/460.
+PQCrypto 2017.
+@uref{https://eprint.iacr.org/2017/460}.
+
+@item [NIST-PQC-SIG-CFP-2022]
+@anchor{NIST-PQC-SIG-CFP-2022}
+National Institute of Standards and Technology.
+@cite{Call for Additional Digital Signature Schemes for the
+Post-Quantum Cryptography Standardization Process}.
+September 2022 (updated October 2022).
+@uref{https://csrc.nist.gov/csrc/media/Projects/pqc-dig-sig/documents/call-for-proposals-dig-sig-sept-2022.pdf}.
+
+@item [NISTIR-8545]
+@anchor{NISTIR-8545}
+G. Alagic, M. Bros, P. Ciadoux, D. Cooper, Q. Dang, T. Dang,
+J. Kelsey, J. Lichtinger, Y.-K. Liu, C. Miller, D. Moody,
+R. Peralta, R. Perlner, A. Robinson, H. Silberg, D. Smith-Tone,
+and N. Waller.
+@cite{Status Report on the Fourth Round of the NIST Post-Quantum
+Cryptography Standardization Process}.
+NIST IR 8545, March 2025 (final 11 March 2025).
+DOI 10.6028/NIST.IR.8545.
+@uref{https://nvlpubs.nist.gov/nistpubs/ir/2025/NIST.IR.8545.pdf}.
+
+@item [NSA-CNSA2-FAQ]
+@anchor{NSA-CNSA2-FAQ}
+National Security Agency.
+@cite{Commercial National Security Algorithm Suite 2.0 and Quantum
+Computing Frequently Asked Questions}.
+CNSA 2.0 FAQ, Version 2.2, October 2026.
+U/OO/6072712-26.
+@uref{https://media.defense.gov/2022/Sep/07/2003071836/-1/-1/0/CSI_CNSA_2.0_FAQ_.PDF}.
+
+@item [WYCHEPROOF]
+@anchor{WYCHEPROOF}
+C2SP.
+@cite{Project Wycheproof}.
+GitHub repository C2SP/wycheproof: tests crypto libraries against
+known attacks.
+@uref{https://github.com/C2SP/wycheproof}.
+
+@item [ACVP]
+@anchor{ACVP}
+NIST.
+@cite{ACVP: Industry Working Group on Automated Cryptographic
+Algorithm Validation}.
+GitHub repository usnistgov/ACVP.
+@uref{https://github.com/usnistgov/ACVP}.
+
+@item [DUDECT]
+@anchor{DUDECT}
+oreparaz/dudect.
+@cite{dudect: dude, is my code constant time?}
+GitHub repository oreparaz/dudect.
+@uref{https://github.com/oreparaz/dudect}.
+
+@item [TIMECOP]
+@anchor{TIMECOP}
+CRoCS-MUNI.
+@cite{Timecop}.
+Constant-time tools tutorial.
+Project site:
+@uref{https://www.post-apocalyptic-crypto.org/timecop/}.
+Tutorial:
+@uref{https://crocs-muni.github.io/ct-tools/tutorials/timecop}.
+
+@item [EPRINT-2023-1933]
+@anchor{EPRINT-2023-1933}
+@anchor{EPRINT2023-1933}
+C. Cremers, A. Dax, and N. Medinger.
+@cite{Keeping Up with the KEMs: Stronger Security Notions for KEMs
+and Automated Analysis of KEM-based protocols}.
+Cryptology ePrint Archive, Paper 2023/1933.
+Quarry note: ACM CCS 2024; defines the binding properties and gives
+a Tamarin library for them.
+@uref{https://eprint.iacr.org/2023/1933}.
+
+@item [EPRINT-2025-1179]
+@anchor{EPRINT-2025-1179}
+P. Lafourcade, D. Mahmoud, S. Ruhault, and A. R. Taleb.
+@cite{A Tale of Two Worlds, a Formal Story of WireGuard
+Hybridization}.
+Cryptology ePrint Archive, Paper 2025/1179.
+34th USENIX Security Symposium, 2025.
+@uref{https://eprint.iacr.org/2025/1179}.
+
+@item [HYBRID-KEM-FCF]
+@anchor{HYBRID-KEM-FCF}
+aws-samples.
+@cite{Mechanized Security Proofs for Hybrid Key Encapsulation}.
+GitHub repository aws-samples/hybrid-kem-fcf.
+Quarry note: Coq proofs of hybrid KEM combiners.
+@uref{https://github.com/aws-samples/hybrid-kem-fcf}.
+
+@item [HAL-04577912]
+@anchor{HAL-04577912}
+B. Blanchet and C. Jacomme.
+@cite{Post-quantum sound CryptoVerif and verification of hybrid TLS
+and SSH key-exchanges}.
+CSF 2024.
+HAL Id: hal-04577912, version 1.
+DOI 10.1109/CSF61375.2024.00032.
+@uref{https://hal.univ-lorraine.fr/hal-04577912v1}.
+
+@item [EPRINT-2024-039]
+@anchor{EPRINT-2024-039}
+@anchor{EPRINT2024-039}
+M. Barbosa, D. Connolly, J. D. Duarte, A. Kaiser, P. Schwabe,
+K. Varner, and B. Westerbaan.
+@cite{X-Wing: The Hybrid KEM You've Been Looking For}.
+Cryptology ePrint Archive, Paper 2024/039.
+IACR Communications in Cryptology.
+DOI 10.62056/a3qj89n4e.
+@uref{https://eprint.iacr.org/2024/039}.
+
+@item [EPRINT-2018-024]
+@anchor{EPRINT-2018-024}
+F. Giacon, F. Heuer, and B. Poettering.
+@cite{KEM Combiners}.
+Cryptology ePrint Archive, Paper 2018/024.
+A minor revision of an IACR publication in PKC 2018.
+@uref{https://eprint.iacr.org/2018/024}.
+
+@item [ARXIV-QUANT-PH-9508027]
+@anchor{ARXIV-QUANT-PH-9508027}
+P. W. Shor.
+@cite{Polynomial-Time Algorithms for Prime Factorization and
+Discrete Logarithms on a Quantum Computer}.
+arXiv:quant-ph/9508027.
+Quarry note: SIAM Journal on Computing, 1997.
+@uref{https://arxiv.org/abs/quant-ph/9508027}.
+
+@item [ARXIV-QUANT-PH-0301141]
+@anchor{ARXIV-QUANT-PH-0301141}
+J. Proos and C. Zalka.
+@cite{Shor's discrete logarithm quantum algorithm for elliptic
+curves}.
+arXiv:quant-ph/0301141v2, 22 January 2004.
+@uref{https://arxiv.org/abs/quant-ph/0301141}.
+
+@item [ARXIV-1702-00249]
+@anchor{ARXIV-1702-00249}
+M. Ekerå and J. Håstad.
+@cite{Quantum algorithms for computing short discrete logarithms
+and factoring RSA integers}.
+arXiv:1702.00249.
+PQCrypto 2017, LNCS 10346, pp.@: 347--363.
+DOI 10.1007/978-3-319-59879-6_20.
+@uref{https://arxiv.org/abs/1702.00249}.
+
+@item [ARXIV-2308-06572]
+@anchor{ARXIV-2308-06572}
+O. Regev.
+@cite{An Efficient Quantum Factoring Algorithm}.
+arXiv:2308.06572v3, 7 January 2024.
+Quarry note: Journal of the ACM, 2025.
+@uref{https://arxiv.org/abs/2308.06572}.
+
+@item [ARXIV-2311-05545]
+@anchor{ARXIV-2311-05545}
+M. Ekerå and J. Gärtner.
+@cite{Extending Regev's factoring algorithm to compute discrete
+logarithms}.
+arXiv:2311.05545v2, 30 January 2024.
+Quarry note: PQCrypto 2024.
+@uref{https://arxiv.org/abs/2311.05545}.
+
+@item [NISTIR-8547-IPD]
+@anchor{NISTIR-8547-IPD}
+D. Moody, R. Perlner, A. Regenscheid, A. Robinson, and D. Cooper.
+@cite{Transition to Post-Quantum Cryptography Standards}.
+NIST IR 8547, initial public draft, 12 November 2024.
+Quarry note: Section 2.1.1.
+DOI 10.6028/NIST.IR.8547.ipd.
+@uref{https://nvlpubs.nist.gov/nistpubs/ir/2024/NIST.IR.8547.ipd.pdf}.
+
+@item [CIC-KSW-BIKE-HQC-2025]
+@anchor{CIC-KSW-BIKE-HQC-2025}
+@anchor{CIC2025-KSW}
+J. Krämer, P. Struck, and M. Weishäupl.
+@cite{Binding Security of Implicitly-Rejecting KEMs and Application
+to BIKE and HQC}.
+IACR Communications in Cryptology 2(2), 7 July 2025.
+DOI 10.62056/ak2i893y6.
+@uref{https://doi.org/10.62056/ak2i893y6}.
+
+@item [TCC-DODIS-KATZ-2005]
+@anchor{TCC-DODIS-KATZ-2005}
+Y. Dodis and J. Katz.
+@cite{Chosen-Ciphertext Security of Multiple Encryption}.
+TCC 2005.
+Quarry note: IND-sMCCA.
+@uref{https://cs.nyu.edu/~dodis/ps/2enc.pdf}.
+
+@item [CIC-SBGM-2025]
+@anchor{CIC-SBGM-2025}
+T. Soroceanu, N. Buchmann, T. Graeber, and M. Margraf.
+@cite{Strong Multiple-CCA Security in the Quantum Random Oracle
+Model for an FO-like PKE Combiner}.
+IACR Communications in Cryptology 2(3), 6 October 2025.
+DOI 10.62056/ayzogyl7s.
+@uref{https://doi.org/10.62056/ayzogyl7s}.
+
+@item [CIC-MSS-2025]
+@anchor{CIC-MSS-2025}
+L. Millerjord, D. Stebila, and C. Steckel.
+@cite{Split-key PRFs and Extended Hybrid Security for KEM
+Combiners}.
+IACR Communications in Cryptology 2(4), published 8 January 2026.
+DOI 10.62056/ah890lmol.
+Quarry note: IND-hyCCA; the quarry dates the paper 2025.
+@uref{https://doi.org/10.62056/ah890lmol}.
+
+@item [EPRINT-2025-1416]
+@anchor{EPRINT-2025-1416}
+@anchor{EPRINT2025-1416}
+J. Krämer, P. Struck, and M. Weishäupl.
+@cite{Binding Security of Combined KEMs: An Analysis of Real-World
+KEM Combiners}.
+Cryptology ePrint Archive, Paper 2025/1416.
+SCN 2026.
+DOI 10.1007/978-3-032-36264-3_23.
+@uref{https://eprint.iacr.org/2025/1416}.
+
+@item [DRAFT-OUNSWORTH-COMPOSITE-SIGS-10]
+@anchor{DRAFT-OUNSWORTH-COMPOSITE-SIGS-10}
+M. Ounsworth, J. Gray, M. Pala, and J. Klaußner.
+@cite{Composite Signatures For Use In Internet PKI}.
+Internet-Draft draft-ounsworth-pq-composite-sigs-10.
+Last updated 23 October 2023; latest revision 29 May 2023.
+Named in the quarry as the draft implemented by oqs-provider
+PR 317; not numbered in the quarry reference list.
+@uref{https://datatracker.ietf.org/doc/draft-ounsworth-pq-composite-sigs/10/}.
+@end table

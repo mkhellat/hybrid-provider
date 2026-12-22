@@ -1,0 +1,677 @@
+@node Runnable questions
+@chapter Method: runnable questions
+
+An investigation enters this chapter only when it is still open, needs
+an experiment, and needs this provider.  The seven questions below are
+the @emph{measurement} dimension of that filter.  Foundational work ---
+definitions, theorems, and cryptanalytic statements, including the open
+joint QSF/BIKE theorem --- stays in Chapter 5
+(@pxref{Joint LAMPS theorem}).  None of the seven is stated in
+the hybrid-provider or oqs-provider tracker today
+(@pxref{Demand}).
+
+@cindex measurement questions
+@cindex runnable questions
+
+@menu
+* The seven questions::
+* How the first five were found::
+* Candidates that did not hold::
+* Bridge (Questions)::
+@end menu
+
+@node The seven questions
+@section The seven questions
+
+@raggedright
+@multitable @columnfractions 0.06 0.94
+@headitem @strong{#} @tab @strong{Question}
+@item 1
+@tab Do very large PQ public keys still fit in certificate chains @*
+and CMS, and does time grow faster than the byte size?
+@item 2
+@tab When the classical half is taken from the FIPS provider on @*
+the composite path, does FIPS still report that operation as approved?
+@item 3
+@tab After a research PQ half is withdrawn, do old composite keys @*
+and certificates still decode and verify?
+@item 4
+@tab Can a half from one composite key be accepted together with @*
+a half from another composite key?
+@item 5
+@tab Do two independent @srcref{https://datatracker.ietf.org/doc/draft-song-lamps-pq-composite-frodokem/, draft-song FrodoKEM} implementations agree on the draft's test vectors?
+@item 6
+@tab If one half is cut out of a Falcon-padded or MAYO composite @*
+signature, does a component verifier still accept it?
+@item 7
+@tab On the same pair under both concatenation and LAMPS, does a @*
+cut-out half still verify under one manner and fail under the other?
+@end multitable
+@end raggedright
+
+@menu
+* Question 1 (large PQ keys in certificate chains and CMS)::
+* Question 2 (FIPS approved-service indicator on the composite path)::
+* Question 3 (decode after a research PQ half is withdrawn)::
+* Question 4 (half from one composite key with a half from another)::
+* Question 5 (independent draft-song FrodoKEM implementations)::
+* Question 6 (cut-out Falcon-padded or MAYO halves)::
+* Question 7 (same pair under concatenation and LAMPS)::
+* Security framing for the suite::
+@end menu
+
+@node Question 1 (large PQ keys in certificate chains and CMS)
+@subsection Question 1 (large PQ keys in certificate chains and CMS)
+@cindex UOV composite size
+@cindex certificate chain limits
+
+@indentedblock
+When a PQ half has a very large public key (66,576 bytes in the UOV
+row, @code{composite_sig_prov.h:274}), do certificate chains and CMS
+messages still build, parse, and verify within OpenSSL and common-tool
+size limits, and does processing time grow faster than the byte size?
+@end indentedblock
+
+@table @asis
+@item Why
+Byte count is the sum of the halves @bibref{RFC10073}, so size alone is not
+the question.  A very large key may hit a limit or a time cost that
+the byte count does not predict.  NIST seeks non-structured-lattice
+signatures @bibref{NIST-PQC-SIG-CFP-2022}; UOV is one such half.
+@item Measured
+Chain and CMS build, parse, and verify: success, or the size limit
+that stops them; time versus key size.  Follow-on after private TLS
+code points (engineering): handshake cost versus concatenation on the
+same halves.
+@item Why this provider
+Among OpenSSL providers, only this one serves research-PQ composites
+(@pxref{Uniqueness}).
+@end table
+
+@node Question 2 (FIPS approved-service indicator on the composite path)
+@subsection Question 2 (FIPS approved-service indicator on the composite path)
+@cindex FIPS approved-service indicator
+@cindex per-component provider routing
+
+@indentedblock
+For each composite row with an EC or RSA classical half, when that
+half is selected with @code{alg1-propquery=provider=fips} on the
+composite call path, does OpenSSL's FIPS provider report the classical
+operation as an approved service?
+@end indentedblock
+
+@table @asis
+@item Why
+@bibref{RFC10073} section 9.1 describes a certified classical half with an
+experimental PQ half.  Joining them can change what the certified half
+still is.  The ask is the approved-service indicator on the composite
+path, not FIPS validation of the composite.
+@item Measured
+Per row: FIPS approved-service indicator for the classical digest,
+curve, or padding when invoked through the composite.
+@item Why this provider
+A classical half from FIPS and a PQ half from a research provider in
+one composite call (@code{alg1-propquery}; @code{composite_keymgmt.c:49-58},
+@code{hybrid_prov.h:1246-1250} at
+@srcref{https://github.com/baentsch/hybrid-provider/tree/5962c7b, @code{5962c7b}}).  Calling FIPS
+outside the composite is not this experiment.
+@end table
+
+The broader ``certified composite'' claim is not this question.  It
+failed the filter; the code already answers the surrounding pattern
+(@pxref{Candidates that did not hold}).
+
+@node Question 3 (decode after a research PQ half is withdrawn)
+@subsection Question 3 (decode after a research PQ half is withdrawn)
+@cindex algorithm agility
+@cindex SNOVA withdrawal
+
+@indentedblock
+After a research PQ half is broken or withdrawn (for example the SNOVA
+L3 and L5 breaks, @pxref{Experimental-tier risks}), do old composite
+keys and certificates still decode and verify?
+@end indentedblock
+
+@table @asis
+@item Why
+@bibref{RFC10073} section 9.1 relies on policy once a component breaks;
+@bibref{RFC7696} asks for algorithm agility.
+@item Measured
+Withdrawal mechanics; decode and verify of old keys and certificates;
+OID stability across liboqs SNOVA updates.
+@item Why this provider
+The experimental tier has SNOVA rows.  Withdrawn rows no longer decode
+(@bibref{HYBRID-PR-267}).  SNOVA renames have changed names and OIDs
+(@code{design.md:1102}).
+@end table
+
+@node Question 4 (half from one composite key with a half from another)
+@subsection Question 4 (half from one composite key with a half from another)
+@cindex half swap
+@cindex combiner binding measurement
+
+@indentedblock
+Can a component signature or ciphertext from one composite key be
+accepted together with a component from another composite key?
+@end indentedblock
+
+@table @asis
+@item Why
+Combiner proofs assume each half is verified correctly @bibref{EPRINT-2017-460}.
+A half from key A with a half from key B is a joining failure.
+@srcref{https://eprint.iacr.org/2026/1416, ePrint 2026/1416} corrupted one half in one stack and did not swap
+@bibref{EPRINT-2026-1416}.
+@item Measured
+Cross-key half swap on composite signatures and KEMs.  Also: rejection
+matrix per (provider, component) for trailing bytes, non-canonical DER,
+padding, and empty context (@srcref{https://github.com/baentsch/hybrid-provider/issues/182, issue 182}).
+@item Why this provider
+Mixing providers per half, and composing from two keys' halves, only
+here among OpenSSL providers named in @srcref{https://github.com/baentsch/hybrid-provider/issues/246, issue 246}.
+@end table
+
+@node Question 5 (independent draft-song FrodoKEM implementations)
+@subsection Question 5 (independent draft-song FrodoKEM implementations)
+@cindex draft-song FrodoKEM
+@cindex known-answer tests
+@cindex PR 294
+
+@indentedblock
+Do two independent implementations of @srcref{https://datatracker.ietf.org/doc/draft-song-lamps-pq-composite-frodokem/, draft-song FrodoKEM} composites
+agree on the draft's test vectors, and where they disagree, does the
+draft text allow both readings?
+@end indentedblock
+
+@table @asis
+@item Why
+Disagreement between honest implementations is how draft ambiguity
+shows up.
+@item Measured
+Agreement on published vectors (shared secret, keys, certificates);
+each disagreement traced to the draft; then inputs the vectors omit.
+Status: @bibref{HYBRID-d636bc9} reports full agreement; that run is
+not repeated here; the vectors hold only valid artifacts.
+@item Why this provider
+The OpenSSL-provider side exists only here; the other side is the
+draft reference @bibref{DRAFT-SONG-FRODOKEM-02} @bibref{IETF-HACKATHON-PQC-CERTS}.  Since PR
+@srcref{https://github.com/baentsch/hybrid-provider/pull/294, 294}, eight prototype OIDs.
+@end table
+
+@node Question 6 (cut-out Falcon-padded or MAYO halves)
+@subsection Question 6 (cut-out Falcon-padded or MAYO halves)
+@cindex non-separability
+@cindex Falcon-padded
+@cindex MAYO composite
+
+@indentedblock
+If one half is cut out of a Falcon-padded or a MAYO composite
+signature, does a component verifier still accept it?
+@end indentedblock
+
+@table @asis
+@item Why
+Falcon and MAYO have no context-string input.  The non-separability
+argument in @bibref{RFC10073} uses ML-DSA's context string.
+@item Measured
+Cut each half from @code{pqSig || tradSig}.  Ask a component verifier
+(empty context and composite context) whether it still verifies.  The
+ML-DSA composite row is the control.
+@item Why this provider
+Experimental Falcon-padded and MAYO composite rows
+(@code{composite_sig_prov.h}).  Other OpenSSL providers named in
+@srcref{https://github.com/baentsch/hybrid-provider/issues/246, issue 246} do not serve those.
+@end table
+
+@node Question 7 (same pair under concatenation and LAMPS)
+@subsection Question 7 (same pair under concatenation and LAMPS)
+@cindex concatenation versus LAMPS
+@cindex C3 two combiners
+
+@indentedblock
+On one young signature pair and one young KEM pair served under both
+concatenation and LAMPS, does a cut-out half still verify under one
+manner and fail under the other?
+@end indentedblock
+
+@table @asis
+@item Why
+The same two algorithms under two manners are two combinations.  A
+failure under only one manner is visible only while both exist.
+@item Measured
+Primary: strip and re-verify each half under both manners (for
+example Falcon-padded-512+P-256; FrodoKEM-640-AES+P-256).  Also:
+half-swap; PQ withdrawal then decode.  For KEMs, concatenation is a
+TLS key share and LAMPS is CMS --- record that embedding as a
+controlled factor.
+@item Why this provider
+Only this OpenSSL provider named in @srcref{https://github.com/baentsch/hybrid-provider/issues/246, issue 246} serves both manners on
+these research algorithms (@pxref{Uniqueness}).
+@end table
+
+@node Security framing for the suite
+@subsection Security framing for the suite
+@cindex threat model
+@cindex experimental tier
+
+@bibref{RFC4949} notes that one ``cannot say anything interesting @dots{}
+about the security of a system except in the context of a particular
+application and environment'', that ``Perfect security has infinite
+cost'', and that ``There is no such thing as zero risk''.  @bibref{RFC3552}
+section 3 asks for a threat model that names the threats in scope and
+rules others out of scope.  For this experimental tier:
+
+@itemize
+@item
+@strong{In scope:} a cryptanalytic break of the research PQ half, and
+implementation differences between component providers.
+@item
+@strong{Out of scope:} production use.  The tier is non-normative and
+on a private OID arc (@code{README.md:8,241}).
+@item
+@strong{Which ``weakest'' applies:} hybrid-provider's own rule is
+``security = weakest component'', with the guaranteed floor being
+``the weaker survivor'' (@code{STANDARDS.md:466,526-536}).  Against a
+quantum attacker these composites rest on the research PQ half,
+because the classical half is the one Shor's algorithm and its
+variants would break on a cryptographically relevant quantum computer
+(none exists today; @pxref{H1 Combiner test}).  If that PQ half is
+broken (as SNOVA L3 and L5 were), only the classical half is left, and
+it protects against classical attackers only.
+@item
+@strong{Accepted risk:} that a research PQ half breaks.  The affected
+row then loses its quantum resistance and has to be withdrawn.  The
+tier accepts this because it is for research only and nothing in
+production relies on it.
+@end itemize
+
+@node How the first five were found
+@section How the first five were found
+
+The first five questions were found in two rounds.  Questions 6 and 7
+were added later from the investigation map
+(@pxref{Instruments and investigations}).
+
+@strong{Round 1, opportunistic.}  The round started from the uses
+@srcref{https://github.com/baentsch/hybrid-provider/issues/246, issue 246} itself lists (research PQ components, choosing each half's
+provider, composite signatures in TLS, side-by-side comparison) and
+from gaps that appeared while reading the code and the literature.
+That produced five candidate questions.  An opportunistic search
+covers what happened to come into view.  It cannot show whether other
+important questions exist.
+
+@strong{Round 2, systematic.}  To see what round 1 missed, candidates
+were derived by crossing two things.
+
+@enumerate
+@item
+@strong{What a composite has to deliver}, in five dimensions taken
+from the security literature and the RFCs:
+@enumerate
+@item
+@strong{Security of the construction.}  Does the composite keep the
+security its halves promise: unforgeability for signatures (EUF-CMA)
+and indistinguishability for KEMs (IND-CCA)?  And are the two halves
+tied together so that neither can be removed or swapped
+(non-separability, binding)?  (@bibref{RFC9955}; @bibref{RFC10073} section 9.2)
+@item
+@strong{Implementation assurance.}  Is the code trustworthy in
+practice?  Correctness: does it compute the right results?
+Independent validation: has anything outside the project checked
+those results, such as known-answer tests (published test vectors) or
+a second implementation (interoperability testing)?  Side-channel
+resistance: does it avoid leaking secrets through timing
+(constant-time code) or through copies left in memory (zeroization)?
+(@bibref{RFC3552})
+@item
+@strong{Protocol integration and performance.}  Does the composite
+work inside the formats and protocols that carry it (X.509
+certificates, CMS messages, the TLS handshake), and what does it cost
+in size and speed?
+@item
+@strong{Algorithm agility.}  Can a deployment change algorithms over
+time, including retiring one after a cryptanalytic break, without
+breaking existing keys and certificates?  (@bibref{RFC7696})
+@item
+@strong{Threat model and assurance boundary.}  Who is the attacker
+(classical or quantum), what is protected, and what is explicitly out
+of scope?  And what does an assurance claim, such as @srcref{https://doi.org/10.6028/NIST.FIPS.140-3, FIPS 140-3}
+validation, actually cover (the module boundary)?  (@bibref{RFC3552} section 3;
+@bibref{RFC4949})
+@end enumerate
+@item
+@strong{What only hybrid-provider lets a researcher vary}
+(@pxref{Uniqueness}): the PQ component (research algorithm), the
+provider of each half, and --- for research PQ --- the manner
+(concatenation versus LAMPS) on the same pair.
+@end enumerate
+
+Those five items name what a composite has to deliver.  What this
+report still has to measure, and what still needs a proof, are the
+research dimensions of Chapter@tie{}5 and of this chapter.
+
+The lists below ask, for each of those five items, a candidate
+question when only the PQ algorithm is varied, and a candidate
+question when only the provider of each half is varied.  Where no sensible question could be formed, the list says so.  Each candidate names
+the round that produced it, then whether it passed, failed, or was
+narrowed into another question.  The manner axis is a capability
+this provider uniquely serves; it is not one of those two columns.
+Question 7 occupies that axis and entered from the investigation
+map, not from filling those lists.
+
+@subheading 1. Security of the construction
+@itemize
+@item
+Varying the PQ component: Is the experimental KEM combiner sound as
+built for FrodoKEM, HQC and BIKE?  Round 1.  Failed: the code
+answers binding as implemented; the open joint QSF/BIKE theorem is
+foundational, not this measurement (@pxref{Joint LAMPS theorem}).
+Does a research signature without strong unforgeability weaken the
+composite?  Round 2.  Failed: the code and @bibref{RFC10073} already answer
+it.
+@item
+Varying the provider of each half: Do the halves stay bound when
+they come from different providers?  Round 1.  Passed as questions
+4 and 6.
+@end itemize
+
+@subheading 2. Implementation assurance
+@itemize
+@item
+Varying the PQ component: What independently validates composites
+built on research algorithms?  Round 2.  Passed as question 5.
+@item
+Varying the provider of each half: Are secrets handled in constant
+time and wiped when they cross providers?  Round 2.  Failed: the
+code answers the copy path.
+@end itemize
+
+@subheading 3. Protocol integration and performance
+@itemize
+@item
+Varying the PQ component: Do very large PQ keys behave as their
+sizes predict in certificate chains?  Round 1.  Passed as
+question 1.  What would running these composites in TLS take?
+Round 2.  Folded as a follow-on of question 1 after private code
+points.
+@item
+Varying the provider of each half: no candidate question was formed.
+@end itemize
+
+@subheading 4. Algorithm agility
+@itemize
+@item
+Varying the PQ component: What happens to keys and certificates
+when a research PQ half breaks?  Round 1.  Passed as question 3.
+@item
+Varying the provider of each half: Can composite keys move between
+providers?  Round 2.  Failed: the dispatch test covers default
+providers; the FIPS path is question 2.
+@end itemize
+
+@subheading 5. Threat model and assurance boundary
+@itemize
+@item
+Varying the PQ component: no candidate question was formed.
+@item
+Varying the provider of each half: Can a composite take its
+classical half from a FIPS provider and its PQ half from a research
+provider?  Round 1.  Passed as question 2.
+@end itemize
+
+@strong{What that search showed.}  The five round-1 questions, placed
+as first posed, sit in four of the five items.  Round 1 left
+implementation assurance entirely empty.  Asking both axes exposed
+five more questions, including both in that item.  The opportunistic
+round covered half the space; asking both axes made the other half
+visible.
+
+A capability by itself does not make a research case; it needs a
+question and something to measure.  All ten candidates from both
+rounds were tested.  A question failed the test if any of these was
+true:
+
+@itemize
+@item
+it has already been answered;
+@item
+its answer follows without an experiment;
+@item
+it does not need this provider.
+@end itemize
+
+@strong{Round 1.}  Four of its five questions passed, after they were
+narrowed.  One failed as a measurement on this provider: reading the
+liboqs code already answers whether the experimental KEM combiner binds
+ciphertext as built for FrodoKEM, HQC and BIKE.  That failure is not
+the open foundational gap on a joint QSF theorem for BIKE with a raw
+P-curve half (@pxref{Joint LAMPS theorem}); that gap needs a
+proof, not this experiment suite.
+
+@strong{Round 2.}  Each question was judged by the objective it could
+serve, not by the activity it involves.  One passed: whether two
+independent implementations of the same composite draft agree
+(question 5).  One became a follow-on of question 1: TLS cost after
+private code points.  Three failed, each because the code or its
+existing tests already answer it: strong unforgeability, copies of
+secrets across providers, and moving keys between providers.
+
+That search left five measurement questions: four from round 1 and one
+from round 2, with TLS cost listed as a follow-on under question 1.
+Question 5 sits in the dimension that round 1 had left untouched,
+implementation assurance.  Questions 6 and 7, from the investigation
+map, join them in the table above.
+
+@menu
+* How question 5 passed::
+@end menu
+
+@node How question 5 passed
+@subsection How question 5 passed
+
+Question 5 started as ``what independently validates composites built
+on research PQ algorithms?''  Whether comparing against another
+implementation's test vectors is research depends on the objective.
+If the objective is only ``does this code match theirs?'', it is a
+conformance check, not research.  If the objective is ``do two
+independent implementations of the same draft agree, and where they do
+not, does the draft's text allow both readings?'', it tests whether a
+specification for a research-PQ composite is clear enough to
+implement.  That is research, and it is the form in the question list.
+
+A second implementation exists for FrodoKEM composites: the reference
+implementation of @bibref{DRAFT-SONG-FRODOKEM-02} @bibref{IETF-HACKATHON-PQC-CERTS}.  Its combiner has the same
+shape as the experimental Frodo rows, but its labels, OIDs and
+pairings differ: it pairs FrodoKEM with X25519, X448 and RSA, while
+the experimental rows pair it with the NIST P-curves.  @srcref{https://github.com/baentsch/hybrid-provider/pull/294, PR 294}
+(upstream @bibref{HYBRID-d636bc9}, 13 December 2026) added the draft's eight
+combinations as separate rows, in a new prototype tier under the
+draft's prototype OIDs; the experimental P-curve rows remain.  Question
+5 can now be run on those rows without adding anything first.  The
+prototype facts are as of @srcref{https://github.com/baentsch/hybrid-provider/tree/d636bc9, @code{d636bc9}}; they were not re-measured
+with the @srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}} probes.
+
+@node Candidates that did not hold
+@section Candidates that did not hold
+
+@cindex as-built KEM binding
+@cindex joint QSF theorem
+
+@menu
+* Round 1 candidates::
+* Round 2 candidates::
+* Question 2 code pattern::
+@end menu
+
+@node Round 1 candidates
+@subsection Round 1 candidates that failed or were narrowed
+
+@itemize
+@item
+@strong{Plain size cost.}  @bibref{RFC10073} encodes the two halves back to
+back, so composite sizes are the sum of the parts.  Measuring that
+adds nothing.  Standalone MAYO, CROSS, UOV and SNOVA TLS handshakes
+have already been measured @bibref{DIR-PQC-APPENDIX-2026}.
+@item
+@strong{Soundness of the experimental KEM combiner as built.}  liboqs
+FrodoKEM, HQC v5.1.0 and BIKE all bind the ciphertext byte for byte
+(@pxref{KEM combiner status}).  Only a regression test is left; that
+is a test-suite item, not a research question.
+@*
+@emph{Distinct from that failure:} whether a joint QSF (or equivalent)
+theorem covers BIKE with a raw P-curve half remains open in the
+literature.  That is foundational work for the second preprint, stated
+in @ref{Joint LAMPS theorem}.  It is not one of these seven
+measurement questions, and failing the as-built binding check does not
+close it.
+@item
+@strong{A FIPS compliance claim for question 2.}  The composite's
+combiner runs in hybrid-provider, outside any FIPS module.  Validation
+attaches to a module boundary, so routing one half to a FIPS module
+does not make the composite validated @bibref{FIPS140-3-IG}.  Question 2 asks
+whether the certified half's own operations stay approved, not whether
+the composite is certified.
+@item
+@strong{``Retire the composite'' for question 3.}  @bibref{RFC10073} section 9.5
+says the policy after a component breaks is to drop the standalone
+component OIDs and keep the composite ones.  Question 3 is about the
+mechanics, not about retiring composites.
+@end itemize
+
+@node Round 2 candidates
+@subsection Round 2 candidates that failed or were folded
+
+@itemize
+@item
+@strong{Strong unforgeability (failed: the code answers it).}
+@bibref{RFC10073} says its composites are not strongly unforgeable (SUF-CMA)
+against a quantum attacker: ``none are SUF-CMA secure against a
+quantum adversary''.  For the experimental tier the answer is
+stronger: they are not strongly unforgeable even against a classical
+attacker.  Every experimental signature row has an ECDSA half.
+OpenSSL's ECDSA verification only checks that @code{s} lies between 0
+and the group order, then compares the result with @code{r}, so both
+@code{(r, s)} and @code{(r, n-s)} verify
+(@code{crypto/ec/ecdsa_ossl.c} @bibref{OPENSSL-c4ed237}).  hybrid-provider passes the
+ECDSA half to verification unchanged
+(@code{composite_sig.c:363-364,273}).  Anyone can therefore turn a
+valid composite signature into a second valid one for the same
+message.  The composites remain existentially unforgeable (EUF-CMA),
+which is what @bibref{RFC10073} claims.
+@item
+@strong{Copies of secrets across providers (failed: the code answers
+it).}  The candidate asked whether taking each half from a different
+provider makes OpenSSL copy private keys between providers.  It can:
+when a key and an operation come from different providers, OpenSSL
+exports the whole key, including the private part, into the
+operation's provider and caches it there; only the same provider
+avoids the copy (@code{crypto/evp/keymgmt_lib.c:108-120} @bibref{OPENSSL-c4ed237}).
+That copy is then freed, and wiped or not, by the other provider.  But
+hybrid-provider fetches each half's key and its operation with the
+same property query (@code{composite_keymgmt.c:57-58};
+@code{composite_sig.c:317,332}; @code{composite_kem.c:143,306,397} at
+@srcref{https://github.com/baentsch/hybrid-provider/tree/5962c7b, @code{5962c7b}}), so they normally resolve to the same provider.  A
+copy happens only in unusual configurations.  On its own buffers, the
+composite calls OpenSSL's wipe functions in 22 places and never
+compares secrets with @code{memcmp}; constant-time behaviour was not
+checked.
+@item
+@strong{Running research-PQ composites in TLS (follow-on of question
+1).}  Assigning a private TLS code point per row is engineering (one
+table field).  Measuring what these composites then cost in TLS,
+compared with concatenation hybrids, is research, and only this
+provider has research-PQ composites.  It is listed under question 1 as
+a follow-on after that preparation, not as a separate numbered
+question.
+@item
+@strong{Moving composite keys between providers (failed: already
+covered).}  It is covered when each half comes from its default
+provider.  Composite keys have their own encoding
+(@code{composite_encoder.c:133-141}), and every copy of a composite
+key is an export followed by an import.  The existing dispatch test
+exercises that for every composite row in both tiers
+(@code{hybrid_dispatch_test.c:71,111-118}), with each half from its
+default provider.  The case where the halves come from different
+providers, such as a FIPS module, is not covered; it is part of
+question 2.  Agreement of key encodings across independent
+implementations is part of question 5.
+@end itemize
+
+@node Question 2 code pattern
+@subsection What the code already tells about the question 2 pattern
+
+Broader questions about a composite with a FIPS-certified classical
+half are answered by reading the code.  The answers matter for anyone
+who wants the @bibref{RFC10073} section 9.1 pattern:
+
+@enumerate
+@item
+@strong{The caller cannot see whether the certified half ran in
+approved mode.}  OpenSSL's FIPS provider reports, per operation,
+whether the service was approved.  hybrid-provider never reads or
+forwards that indicator: no hybrid-provider source file mentions it,
+and the classical half's context is freed inside the composite's own
+call.
+@item
+@strong{Storing or copying a composite key takes the certified half's
+private key out of the module.}  The composite key format contains the
+classical private key (@code{composite_encoder.c:133-141}), and the
+FIPS provider's EC and RSA key management allows that key to be
+exported.  @srcref{https://github.com/baentsch/hybrid-provider/pull/297, PR 297} (upstream @bibref{HYBRID-60982e4}) changed only the EC
+encoding: it now leaves out the public-key field, as @bibref{RFC10073}
+section 4 requires, by copying the key and switching off OpenSSL's
+@code{include-public} parameter on the copy.  The private key is still
+written out, and the FIPS provider's EC key management supports both
+the copy and that parameter, so this point is unchanged.
+@item
+@strong{The message hash is not computed inside the FIPS module unless
+OpenSSL's global default properties select it.}  The composite fetches
+its prehash digest with the default properties, not with the classical
+half's property query (@code{composite_sig.c:63,90}); the code comment
+says this is deliberate.
+@item
+@strong{No silent fallback beyond what the user configures.}  The
+property query is passed through unchanged.  A mandatory query
+(@code{provider=fips}) fails if the FIPS provider cannot serve; an
+optional one (@code{?fips=yes}) may fall back, as OpenSSL documents.
+@end enumerate
+
+Points 1--3 are design gaps for that pattern, not research questions.
+@ref{Suggestion} lists them.
+
+@node Bridge (Questions)
+@section Bridge
+
+@strong{Established.}  Seven measurement questions with measurable
+objectives.  Each relies on something only this provider offers among
+OpenSSL providers (@pxref{Uniqueness}).  A two-round filter
+(opportunistic, then what a composite has to deliver crossed with
+what this provider lets a researcher vary) produced ten
+candidates; five of the seven survivors came from that filter.
+Questions 6 and 7 came from the investigation map.  Several nearby
+candidates fail because the code or an RFC already answers them,
+including as-built KEM ciphertext binding for FrodoKEM, HQC v5.1.0 and
+BIKE.
+
+@strong{Not established.}  This chapter does not run the seven
+questions.  It does not establish that anyone has asked to run them;
+that search is @ref{Demand}.  It does not prove or disprove the open
+joint QSF/BIKE theorem; that statement lives in
+@ref{Joint LAMPS theorem}.
+
+@strong{Product takeaway.}  Nothing in these seven questions,
+unanswered, by itself requires keeping the experimental composite
+tier.  If a maintainer or user needs answers, options 1--3 in
+@ref{Suggestion} serve that work.  If no one needs them answered, the
+product decision can rest on other grounds (standardized rows,
+maintenance cost, overlap with other providers in @ref{Uniqueness}).
+
+@strong{Research prospectus.}  The seven questions are a prospectus
+for work this provider uniquely enables among OpenSSL providers.
+Foundational gaps (manner of joining, higher-order security, open
+joint KEM theorems) sit beside them in
+@ref{Instruments and investigations}; they are not answered by running
+the seven.
+
+@strong{Next.}  Every ``why this provider'' cell is a uniqueness
+claim.  Chapter 7 tests those claims among OpenSSL 3 providers
+(@pxref{Uniqueness}).

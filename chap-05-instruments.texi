@@ -1,0 +1,868 @@
+@node Instruments and investigations
+@chapter Method: instruments and open investigations
+
+The grounds of @ref{Why combine} and @ref{What LAMPS adds} said
+why a combination is built. This chapter lists what can study
+that combination today, then what is worth finding out about one
+algorithm, about a pair after the two algorithms are combined,
+and about the definitions those studies still need. Preprint
+hooks live here, not in @ref{Suggestion}.
+
+@menu
+* Instruments::
+* Investigations::
+* Manner of joining::
+* Higher-order security::
+* Open foundational questions::
+* Bridge (Instruments)::
+@end menu
+
+@node Instruments
+@section Instruments
+
+@cindex instruments
+@code{hybrid-provider} runs these combinations; it does not
+prove anything about them. Cryptographic security comes from
+proofs and cryptanalysis. A provider supplies concrete, runnable
+instances for implementation-level and systems-level study, and
+counterexamples for the theory. Proofs and models are
+foundational. The runnable checks (tests, suites, protocol work)
+are measurement. Measurements sit beside the foundational rows;
+they do not replace them.
+
+@raggedright
+@multitable @columnfractions 0.20 0.46 0.34
+@headitem @strong{This part asks} @tab @strong{Question} @tab @strong{Dimension}
+@item Available today
+@tab Which proof, model, test, or @*
+protocol check can be used today?
+@tab proofs and models foundational; @*
+tests and protocol checks @*
+measurement
+@item Still missing
+@tab What is still missing before an @*
+outside reader can check a research @*
+combination?
+@tab missing proofs and models @*
+foundational; missing tests @*
+and protocol checks measurement
+@end multitable
+@end raggedright
+
+@menu
+* Instruments today::
+* Instruments missing::
+@end menu
+
+@node Instruments today
+@subsection Available today
+
+@cindex pen-and-paper proofs
+@cindex machine-checked models
+Pen-and-paper proofs are foundational, and a provider cannot
+supply them. For the experimental KEM halves FrodoKEM, HQC and
+BIKE, each paired with ECDH on a NIST P-curve, published papers
+give paper-level C2PRI readings under assumptions. Those
+composites use the same combiner shape as X-Wing. The X-Wing
+theorem, restated in Starfighters @bibref{EPRINT-2025-1397}, says in
+the random-oracle model that the composite is IND-CCA if the
+post-quantum KEM is IND-CCA; and that if the post-quantum KEM
+is broken but still C2PRI, the composite stays IND-CCA against
+classical attackers as long as the elliptic-curve half holds
+under the SDH assumption. Starfighters proves FrodoKEM and HQC
+are C2PRI and notes that NIST's P-curves fit the theorem. Best
+of Both KEMs proves BIKE is C2PRI @bibref{EPRINT-2025-1444}. Using
+that bound inside the QSF/LAMPS theorem with a raw P-curve
+half is an inference neither paper states. The HQC analysis is
+of an earlier version than liboqs ships. Definitions and the
+argument are in @ref{Combiner math}. What would
+have to follow is a check that the analysed HQC and BIKE
+versions match liboqs.
+
+For signatures, the published analyses show that the composite
+is unforgeable if at least one half is, whatever the two
+algorithms are @bibref{EPRINT-2017-460} @bibref{RFC10073}. No analysis was
+found that names MAYO, UOV, SNOVA, CROSS, SQIsign or HAWK as a
+half. What would have to follow is an analysis of composite
+signatures that names those research components.
+
+Machine-checked models are likewise foundational and likewise
+unavailable inside a provider. EasyCrypt, CryptoVerif,
+ProVerif and Tamarin work on any construction. Machine-checked
+work on hybrids exists, but only with abstract components: a
+Tamarin library for KEM binding properties @bibref{EPRINT-2023-1933},
+a ProVerif/DeepSec/Tamarin analysis of Hybrid-WireGuard
+@bibref{EPRINT-2025-1179}, CryptoVerif proofs of hybrid TLS 1.3 and
+SSH key exchanges with a post-quantum-sound CryptoVerif
+@bibref{HAL-04577912}, and Coq proofs of concatenating and
+cascading KEM combiners @bibref{HYBRID-KEM-FCF}. None was found that
+names a research post-quantum component or models a LAMPS
+composite. What would have to follow is a machine-checked
+model of the LAMPS composite combiners, instantiated with
+research components.
+
+The measurement instruments sit beside those proofs. They do
+not replace them.
+
+@raggedright
+@multitable @columnfractions 0.20 0.28 0.28 0.24
+@headitem @strong{What is studied} @tab @strong{In @w{hybrid-provider} today} @tab @strong{Outside instruments} @tab @strong{What would have to follow}
+@item Correctness against @*
+a specification
+@tab Known-answer tests for the @*
+standardized rows only; none @*
+for the experimental rows. @*
+Since @srcref{https://github.com/baentsch/hybrid-provider/pull/294, PR 294}, also the @*
+@srcref{https://datatracker.ietf.org/doc/draft-song-lamps-pq-composite-frodokem/, draft-song FrodoKEM} vectors @*
+for its eight prototype rows @*
+@bibref{HYBRID-d636bc9}
+@tab The @srcref{https://datatracker.ietf.org/doc/draft-song-lamps-pq-composite-frodokem/, draft-song FrodoKEM} @*
+vectors exist @*
+@bibref{DRAFT-SONG-FRODOKEM-02}
+@tab Test vectors for research @*
+composites (Question 5)
+@item Robustness and @*
+memory safety
+@tab Fuzzing, allocation-failure @*
+and sanitizer runs cover the @*
+experimental rows
+@tab ---
+@tab ---
+@item Side channels
+@tab No instrument
+@tab dudect @bibref{DUDECT} and @*
+Timecop @bibref{TIMECOP} work on @*
+any C code
+@tab Constant-time checks for @*
+the composite code paths
+@item Conformance suites
+@tab ---
+@tab Wycheproof covers ML-KEM @*
+and ML-DSA only @bibref{WYCHEPROOF}; @*
+ACVP covers approved @*
+algorithms and X-Wing @bibref{ACVP}
+@tab Suites for research @*
+composites, once there are @*
+reasons to standardize them
+@item Interoperability
+@tab Hackathon corpus for the @*
+standardized rows; since @*
+@srcref{https://github.com/baentsch/hybrid-provider/pull/294, PR 294}, also the @srcref{https://datatracker.ietf.org/doc/draft-song-lamps-pq-composite-frodokem/, draft-song} @*
+FrodoKEM prototype OIDs
+@tab The IETF Hackathon accepts @*
+prototype OIDs and already @*
+hosts a FrodoKEM composite, @*
+but not this provider's @*
+private arc @*
+@bibref{IETF-HACKATHON-PQC-CERTS}
+@tab Submitting @*
+experimental-tier artifacts
+@item TLS
+@tab Standardized rows only @*
+(no code points for @*
+experimental rows)
+@tab TLS test tools target @*
+registered signature schemes
+@tab Private code points @*
+(Question 1)
+@end multitable
+@end raggedright
+
+How far the search for proofs and models went: IACR ePrint,
+arXiv, the main security venues of 2023--2026, and GitHub.
+GitHub's code search limited the queries, so finding nothing
+there is weak evidence. GitLab and Codeberg were not searched
+directly.
+
+@node Instruments missing
+@subsection Still missing
+
+These gaps are not reasons to drop the study. They are the
+instruments some of the investigations need, and part of the
+agenda below. Missing proofs and models are foundational.
+Missing tests and protocol checks are measurement.
+
+@itemize
+@item
+Analyses of composite signatures that name MAYO, UOV, SNOVA,
+CROSS, SQIsign or HAWK as a half.
+@item
+A machine-checked model of the LAMPS composite combiners,
+instantiated with research components.
+@item
+A check that the analysed HQC and BIKE versions match liboqs.
+@item
+Test vectors for research composites other than the @srcref{https://datatracker.ietf.org/doc/draft-song-lamps-pq-composite-frodokem/, draft-song}
+FrodoKEM prototype rows.
+@item
+Constant-time checks for the composite code paths.
+@item
+Conformance suites for research composites.
+@item
+Hackathon or other interoperability artifacts on this
+provider's private arc.
+@item
+TLS code points for experimental rows.
+@end itemize
+
+@node Investigations
+@section Investigations
+
+@cindex investigations
+The grounds say why a combination is built. Once the
+combination is in hand, the interesting work is what it turns
+out to do, including behaviour nobody wrote into the design.
+A young signature scheme can fail in a way its authors did not
+claim. A hybrid or composite can fail in a way that neither
+component scheme exhibits under its own key generation, signing
+or encapsulation, and verification or decapsulation. The same
+component keys can also be queried as the halves, and a claim
+that looks only at the combined scheme then misses that game.
+The same two algorithms, joined by a different glue, can become
+a different combination.
+
+@raggedright
+@multitable @columnfractions 0.26 0.54 0.20
+@headitem @strong{What it asks} @tab @tab @strong{Dimension}
+@item One algorithm
+@tab After the advertised claim, what can @*
+still fail in one public-key algorithm?
+@tab foundational
+@item Joining
+@tab Which failure exists only after two @*
+algorithms are combined?
+@tab foundational
+@item Higher-order security
+@tab What must the definition add once the @*
+adversary can also query each half on @*
+the same keys?
+@tab foundational
+@item Manner of joining
+@tab Along which separate axes @*
+(construction, verification policy, @*
+artifacts, KEM combiner, PKI, protocol) @*
+do different manners change the claim?
+@tab foundational
+@item Open foundational @*
+questions
+@tab Which theorem, HQC transform @*
+statement, and quantum hybrid bound @*
+are still unwritten?
+@tab foundational
+@end multitable
+@end raggedright
+
+The first four rows are the investigation layers. The last row
+lists the foundational questions those layers still leave open.
+Higher-order security, manner of joining, and the open
+foundational questions keep their own sections below, because
+each is a research programme rather than a table row.
+
+@menu
+* One algorithm::
+* Joining two algorithms::
+@end menu
+
+@node One algorithm
+@subsection One public-key algorithm
+
+@cindex component algorithm investigation
+Dimension: foundational. These questions belong to MAYO or
+FrodoKEM as a component scheme under its own KeyGen, Sign and
+Verify, or Encaps and Decaps.
+
+@raggedright
+@multitable @columnfractions 0.48 0.52
+@headitem @strong{Investigation} @tab @strong{What would count as a finding}
+@item Is the hardness claim still intact?
+@tab A break, a cheaper attack, or a smaller @*
+margin than the claim. SIKE, Rainbow @*
+and SNOVA changed the field this way.
+@item Do the claimed security level and the @*
+cost of the best known attack still match?
+@tab The claimed level and the cost of the @*
+best known attack disagree.
+@item What does KeyGen, Sign, Verify, Encaps, @*
+or Decaps do on malformed or extreme @*
+inputs?
+@tab Decryption failures, equivalent keys, @*
+malleability, or acceptance of a malformed @*
+signature or ciphertext.
+@item Does running the algorithm leak secret @*
+material through timing, faults, or leftover @*
+state?
+@tab A timing channel, a fault, or leftover @*
+secret state reveals key material.
+@item After the advertised claim is granted, @*
+which sharper game still fails?
+@tab The algorithm still satisfies its IND-CCA @*
+or EUF-CMA claim, and fails a binding, @*
+misuse, related-key, or partial-leakage game.
+@item Do two independent implementations of @*
+one specification compute the same function?
+@tab The two implementations disagree on the @*
+same inputs, or one specification admits @*
+two readings that disagree on outputs.
+@item Do the algorithm's sampling and seed @*
+expansion match the randomness the proof @*
+assumes?
+@tab Sampling or seed expansion differs from @*
+the distribution the reduction assumes.
+@item What does a version change do to old @*
+artifacts?
+@tab Old keys or signatures become @*
+unverifiable, or remain verifiable under a @*
+weaker reading.
+@item Does a systems-level misuse break the @*
+algorithm?
+@tab Key reuse, a skipped check, or a KEM @*
+called through the wrong interface yields a @*
+forgery, a distinguisher, or a secret leak.
+@item Under a quantum adversary or a stronger @*
+classical attack model, does the algorithm @*
+still meet its advertised security level?
+@tab The algorithm remains unbroken, and the @*
+best attack already costs less than the @*
+advertised level.
+@end multitable
+@end raggedright
+
+@node Joining two algorithms
+@subsection Joining two algorithms
+
+@cindex joining investigation
+Dimension: foundational. These questions appear only after the
+pair exists.
+
+@raggedright
+@multitable @columnfractions 0.48 0.52
+@headitem @strong{Investigation} @tab @strong{What would count as a finding}
+@item When the two algorithms are combined, @*
+can a failure or parse error in one @*
+component be used to attack the other @*
+component?
+@tab One component's failure or parse error @*
+changes the other component's verification @*
+or decapsulation.
+@item Can a broken or hostile component make @*
+the hybrid or composite fail while the @*
+still-unbroken component scheme still @*
+succeeds under its own KeyGen, Sign and @*
+Verify, or Encaps and Decaps?
+@tab The hybrid or composite fails, and the @*
+still-unbroken component still accepts or @*
+decapsulates correctly under its own key @*
+and its own signature or ciphertext.
+@item Do the two components share a seed, a @*
+hash, or a randomness source that fails @*
+both at once?
+@tab The same seed, hash, or randomness @*
+failure breaks both components for one @*
+shared reason.
+@item Can a component signature or ciphertext @*
+from one hybrid or composite key be @*
+accepted together with a component from @*
+another key, message, or session?
+@tab A component from key A is accepted with @*
+a component from key B.
+@item Does the hybrid or composite lose a @*
+property that each component scheme still @*
+has?
+@tab The hybrid or composite loses strong @*
+unforgeability, or non-separability holds @*
+for one post-quantum family and fails for @*
+another.
+@end multitable
+@end raggedright
+
+@node Manner of joining
+@section Manner of joining
+
+@cindex manner of joining
+@cindex RFC 9955
+Dimension: foundational. The same two algorithms, joined
+differently, are different combinations. @srcref{https://www.rfc-editor.org/rfc/rfc9955, RFC 9955} separates
+signature construction classes from non-separability and from
+Simultaneous Verification @bibref{RFC9955}. A complete manner agenda
+keeps those axes apart, and keeps KEM combiners, PKI
+embeddings, and protocol embeddings apart as well. Construction
+class is not verification policy. Artifact placement is not
+the combiner shape.
+
+@code{hybrid-provider} instantiates two signature manners
+(concatenation and LAMPS composite signing of @math{M'}, both
+with AND verification) and the corresponding KEM pair (secret
+concatenation and the LAMPS/QSF-shaped composite combiner).
+Nesting, fusion variants beyond LAMPS @math{M'},
+OR-verification, and catalyst embeddings are manuscript
+questions. They are not rows this provider ships today.
+
+@raggedright
+@multitable @columnfractions 0.20 0.40 0.40
+@headitem @strong{Axis} @tab @strong{Investigation} @tab @strong{What would count as a finding}
+@item Signature construction @*
+(@srcref{https://www.rfc-editor.org/rfc/rfc9955, RFC 9955})
+@tab Do concatenation, nesting, and fusion @*
+yield different cut-out and forgery @*
+behaviour for the same two component @*
+schemes?
+@tab Under one class a stripped component @*
+signature still verifies; under another @*
+it fails, or leaves a different artifact.
+@item Signature construction
+@tab Where does LAMPS composite signing @*
+of @math{M'} sit in that taxonomy?
+@tab It is a fusion / @*
+weak-non-separability construction @*
+with a joint message representative, @*
+not a fourth class beside @*
+concatenation, nesting, and fusion.
+@item Verification policy
+@tab For a fixed construction, do @*
+AND-verification, OR-verification, and @*
+Simultaneous Verification change the @*
+security claim?
+@tab The same wire form is @*
+hybrid-unforgeable under AND and @*
+fails under OR, or requires @*
+Simultaneous Verification for the @*
+stated non-separability.
+@item Non-separability and @*
+artifacts
+@tab For a fixed construction and policy, @*
+does moving the hybrid artifact @*
+(message label, certificate, signature, @*
+protocol, or policy) change Weak vs @*
+Strong Non-Separability?
+@tab Two artifact placements in one @*
+construction class give different @*
+strip-detectability.
+@item Component count and order
+@tab Do three-component signatures, or a @*
+reversed component order, change the @*
+claim?
+@tab A third half, or swapping which half @*
+is first on the wire, changes cut-out @*
+or forgery behaviour.
+@item Context and role
+@tab Does giving one half a context @*
+string, and the other none, change @*
+what a cut-out signature still verifies?
+@tab A Falcon or MAYO half with no @*
+context input still verifies after @*
+cut-out, while an ML-DSA half with @*
+Label as context does not.
+@item KEM construction
+@tab Do secret-concatenation, @*
+ciphertext-and-public-key-binding @*
+combiners, and C2PRI combiners that @*
+omit @math{ct_{\mathrm{PQ}}} yield different @*
+IND-CCA or binding claims for the @*
+same components?
+@tab Two KEM manners on one pair require @*
+different assumptions or fail different @*
+games.
+@item KEM construction
+@tab Do nested KEMs or other combiner @*
+shapes beyond those three change the @*
+claim further?
+@tab A nested or Chempat-style combiner @*
+separates from concatenation and from @*
+LAMPS/QSF on the same halves.
+@item PKI embedding
+@tab Do one composite certificate, two @*
+certificates, and a catalyst / @*
+@code{altSignature*} embedding define @*
+different objects for the same @*
+algorithms?
+@tab Two embeddings accept or reject @*
+differently, or push hybrid artifacts @*
+into the certificate chain.
+@item Protocol embedding
+@tab Do TLS, LAMPS, and CMS embeddings @*
+of the same pair disagree about @*
+binding or about which ciphertext and @*
+public key enter the combiner?
+@tab A TLS hybrid key share, a LAMPS @*
+composite KEM, and a CMS recipient @*
+info disagree about binding.
+@item Provider and module split
+@tab When each half comes from a @*
+different library or FIPS module, does @*
+an assurance claim still cover the @*
+hybrid or composite?
+@tab An assurance claim holds for only @*
+one half.
+@item Runnable same-pair check
+@tab On one MAYO or FrodoKEM pair that @*
+this provider serves under both @*
+concatenation and LAMPS, does a @*
+failure appear under only one manner?
+@tab A failure appears under concatenation @*
+and not under LAMPS, or the reverse.
+@end multitable
+@end raggedright
+
+The last row is a measurement companion (Question 7). The
+other rows are foundational. Cryptanalysis, concrete attack
+cost, a C2PRI proof for a new KEM, and the formal definition
+of higher-order security stay with the algorithms and the
+papers. Paper 2 is where the full manner taxonomy (including
+nesting, OR-verification, and catalyst) is assessed under
+ordinary and higher-order games (@ref{Two preprints}). This
+provider supplies instances for the two manners it already
+ships, and counterexamples when a live research half, both
+glues on the same pair, or each half from a different provider
+is required.
+
+@menu
+* Manner signature construction::
+* Manner verification policy::
+* Manner artifacts::
+* Manner KEM construction::
+* Manner embeddings::
+@end menu
+
+@node Manner signature construction
+@subsection Signature construction
+
+@srcref{https://www.rfc-editor.org/rfc/rfc9955, RFC 9955}'s construction classes are concatenation, nesting,
+and fusion @bibref{RFC9955}. Concatenation places the two component
+signatures side by side. Nesting signs an inner signature.
+Fusion produces one signature object whose verification is
+not a simple concatenation of two independent checks. LAMPS
+composite signing of @math{M'} sits in that taxonomy as a
+fusion / weak-non-separability construction with a joint
+message representative. It is not a fourth class.
+
+The investigation is whether those classes yield different
+cut-out and forgery behaviour for the same two component
+schemes. A finding is that under one class a stripped
+component signature still verifies, while under another it
+fails or leaves a different artifact.
+
+@node Manner verification policy
+@subsection Verification policy
+
+For a fixed construction, AND-verification, OR-verification,
+and Simultaneous Verification are a separate axis.
+@code{hybrid-provider} ships AND verification for both
+concatenation signatures and LAMPS composites. A finding on
+this axis is that the same wire form is hybrid-unforgeable
+under AND and fails under OR, or that the stated
+non-separability requires Simultaneous Verification.
+
+@node Manner artifacts
+@subsection Non-separability and artifacts
+
+For a fixed construction and policy, the hybrid artifact may
+sit in the message label, the certificate, the signature, the
+protocol, or a relying-party policy. Moving that artifact can
+change Weak versus Strong Non-Separability. A finding is that
+two artifact placements in one construction class give
+different strip-detectability.
+
+Component count and order, and context versus no context, sit
+beside this axis. A third half, or swapping which half is
+first on the wire, may change cut-out or forgery behaviour.
+A Falcon or MAYO half with no context input may still verify
+after cut-out, while an ML-DSA half with @code{Label} as
+context does not. That last contrast is the foundational form
+of C1's gap; Question 6 measures it.
+
+@node Manner KEM construction
+@subsection KEM construction
+
+Three KEM manners already appear in the grounds:
+secret-concatenation; combiners that bind ciphertexts and
+public keys; and C2PRI combiners that omit
+@math{ct_{\mathrm{PQ}}}. Two KEM manners on one pair may
+require different assumptions or fail different games.
+Nested KEMs or other combiner shapes beyond those three,
+including Chempat-style combiners, may separate further from
+concatenation and from LAMPS/QSF on the same halves.
+
+@node Manner embeddings
+@subsection PKI, protocol, and module embeddings
+
+PKI embedding is a separate axis from the combiner: one
+composite certificate, two certificates, and a catalyst /
+@code{altSignature*} embedding can define different objects
+for the same algorithms. Protocol embedding is another: a
+TLS hybrid key share, a LAMPS composite KEM, and a CMS
+recipient info may disagree about binding or about which
+ciphertext and public key enter the combiner. When each half
+comes from a different library or FIPS module, an assurance
+claim may hold for only one half. Question 2 measures the
+FIPS approved-service indicator on the composite path; the
+foundational question is whether the assurance claim still
+covers the combination.
+
+@node Higher-order security
+@section Higher-order security
+
+@cindex higher-order security
+@cindex component oracle
+Dimension: foundational. Let @math{C} combine the component
+schemes @math{\Pi_{\mathrm{PQ}}} and @math{\Pi_{\mathrm{T}}}.
+Ordinary combiner security is the ordinary game for
+@math{C}: the adversary sees the public key of @math{C} and
+the oracle of @math{C} only. Higher-order security is the
+same security goal in a larger game. The adversary also
+receives the oracles of @math{\Pi_{\mathrm{PQ}}} and of
+@math{\Pi_{\mathrm{T}}}, on the same component keys that
+@math{C} uses:
+
+@displaymath
+\mathcal{A}^{\,C,\,\Pi_{\mathrm{PQ}},\,\Pi_{\mathrm{T}}}
+\qquad\text{against}\qquad
+\mathcal{A}^{\,C}.
+@end displaymath
+
+The extra oracles are the formal content of the name.
+Binding, misuse, and related-key games stay on the oracle of
+the combined scheme @math{C}; they ask for a sharper property
+of @math{C}. Higher-order masking of side channels is a
+different game that happens to use the same words.
+
+Three published games already write this step for one
+primitive each. Dodis and Katz's IND-sMCCA game lets the
+adversary decrypt with each component of a
+multiple-encryption scheme, and forbids decrypting the
+challenge ciphertext or any of its parts @bibref{TCC-DODIS-KATZ-2005}
+@bibref{CIC-SBGM-2025}. Millerjord, Stebila and Steckel's IND-hyCCA
+game gives the adversary the combined KEM and
+post-processed ingredient KEMs on the same keys; identity
+post-processing makes that game unsatisfiable, because the
+adversary can rebuild the combined secret from the
+ingredient secrets @bibref{CIC-MSS-2025}. Bindel, Herath, McKague and
+Stebila give EUF-CMA of a hybrid signature with a hybrid
+signing oracle, and non-separability @bibref{EPRINT-2017-460}. A
+signature game that also hands out component signing oracles
+on those same keys, for concatenation hybrids and for LAMPS
+composites, is still to be written.
+
+@raggedright
+@multitable @columnfractions 0.48 0.52
+@headitem @strong{Investigation} @tab @strong{What would count as a finding}
+@item What is the formal definition of @*
+higher-order security?
+@tab A game that names @math{C}, the component @*
+oracles, the challenge restriction, and @*
+which key reuse is legal.
+@item Does the definition depend on the @*
+primitive?
+@tab Encryption, KEMs, and signatures need @*
+different extra oracles, or one game @*
+covers all three.
+@item Does the definition depend on the glue?
+@tab Concatenation, LAMPS, nesting, and a @*
+catalyst construction need different @*
+oracle rules, or one definition covers @*
+them all.
+@item Does key reuse break a scheme that is @*
+secure in the combined-only game?
+@tab @math{C} is IND-CCA or EUF-CMA when only @*
+@math{C}'s oracle is available, and fails @*
+when the same component key is also @*
+used as a standalone component key.
+@item Does the either-half test still hold once @*
+the adversary has the component oracles?
+@tab The either-half test holds for @math{C} in @*
+the combined-only game, and fails once @*
+component oracles are allowed.
+@item Can a @w{hybrid-provider} row exhibit a @*
+counterexample to the definition?
+@tab A component query, or a reused key, @*
+yields a forgery or a distinguisher that @*
+the combined-only game forbids.
+@end multitable
+@end raggedright
+
+This section is not a runnable question of
+@ref{Runnable questions}. A provider row can later exhibit a
+counterexample, but the definition itself is foundational
+work for Paper 2.
+
+@node Open foundational questions
+@section Open foundational questions
+
+@cindex open foundational questions
+Dimension: foundational. These stay off the seven-question
+table. That table is the measurement dimension: a check this
+provider can run. Each item below is a definition, a theorem,
+a cryptanalytic statement, or a quantum model.
+
+@menu
+* Joint LAMPS theorem::
+* HQC C2PRI and binding::
+* Quantum hybrid bound::
+* Two preprints::
+@end menu
+
+@node Joint LAMPS theorem
+@subsection Joint LAMPS/QSF theorem for FrodoKEM, HQC, and BIKE
+
+@cindex joint LAMPS theorem
+@cindex QSF
+Starfighters proves C2PRI for FrodoKEM and HQC, names NIST
+P-256, P-384 and P-521 under the SDH assumption (Remark 13),
+and does not prove C2PRI for BIKE @bibref{EPRINT-2025-1397}. Best of
+Both KEMs Theorems 10 and 11 state C2PRI for a
+@math{\mathrm{U}\not\perp} transform; Section 5.3 says BIKE
+is a standard @math{\mathrm{U}\not\perp} KEM
+@bibref{EPRINT-2025-1444}. Their combiner theorem that omits one
+ciphertext (Theorem 6) assumes the other KEM is IND-CCA. Raw
+ECDH is not an IND-CCA KEM.
+
+Citing X-Wing/QSF Theorem 1 @bibref{EPRINT-2024-039} together with
+Best of Both's BIKE C2PRI bound is an inference. Neither
+paper states that composition. Best of Both's auxiliary
+string is the retained ciphertext; LAMPS also hashes
+@code{pk_T} and a label. @ref{Combiner math}
+already notes that hashing @code{pk_T} was not checked as
+its own proof.
+
+This item is foundational work for Paper 1 (concatenation
+versus LAMPS). It is not one of the seven measurement
+questions.
+
+@node HQC C2PRI and binding
+@subsection HQC: C2PRI versus binding, as a statement about the transform
+
+@cindex HQC C2PRI
+@cindex HQC binding
+These readings are not yet one statement about the HQC
+transform liboqs ships. This item does not declare HQC
+broken, and it does not declare Starfighters wrong.
+
+Starfighters Section 4.2 analyses HQC as a salted
+Fujisaki--Okamoto / @math{\mathrm{U}\not\perp_m} transform
+and reports C2PRI bounds identical to the non-salted
+counterparts (Proposition 28 via Theorem 24)
+@bibref{EPRINT-2025-1397}. Best of Both Section 5.3 proves a C2PRI
+bound for the 2024-10-30 specification that adds extra
+terms, because only part of the ciphertext enters key
+derivation @bibref{EPRINT-2025-1444}. It cites the KSW attack on
+ciphertext collision resistance @bibref{CIC-KSW-BIKE-HQC-2025} and still claims
+a C2PRI bound, saying the implications are not as drastic
+for C2PRI as for collision resistance.
+
+A later combiner-binding paper reads the same family of
+combiners differently @bibref{EPRINT-2025-1416}. Its Section 4.2
+says QSF, LAMPS, and OpenPGP require C2PRI of the KEM whose
+ciphertext is omitted. Leak-Bind-K,PK-CT implies C2PRI
+(their wording: C2PRI is very similar; the adversary finds
+pre-images instead of collisions). Since all KEMs except HQC
+fulfill Leak-Bind-K-CT and thus also Leak-Bind-K,PK-CT, the
+assumption of C2PRI is given for all schemes except HQC.
+Therefore HQC cannot be used as an instantiation for the
+second KEM Kem2, in that paper's reading. Footnote 11:
+while HQC is shown to be insecure with respect to
+Leak-Bind-K,PK-CT, it could still fulfill the weaker notion
+C2PRI; however one easily checks that the
+Leak-Bind-K,PK-CT attack from KSW25 also applies against
+the notion C2PRI, as the shared key and one of the
+ciphertexts in the attack are honestly generated. A Table 3
+note: the combiners require C2PRI security to achieve
+IND-CCA security; since HQC fails to achieve it, any
+instantiation using Kem2 = HQC falls short not just with
+respect to binding security but security in general.
+Footnote 9 records that the HQC team adopted the HQC*
+variant in the specification of 22 August 2025; the paper
+still lists HQC and HQC* as separate rows. Table 2: HQC
+fails X-Bind-K-CT; HQC* achieves it. KSW25 in that paper is
+the CiC binding paper already cited as @bibref{CIC-KSW-BIKE-HQC-2025}.
+
+@ref{Combiner math} already records that the
+analysed 2024-02-23 HQC fails K-CT because the salt is
+omitted; that v5.0 and v5.1 put the salt in the KDF, so
+those attacks do not apply as written; and that a binding
+analysis of v5.1.0 was not found. The appendix already
+observes that LEAK-BIND-K-CT implies C2PRI. Which of these
+readings applies to the HQC transform liboqs ships (v5.1.0)
+is the open check. The version-match with Starfighters stays
+open as written. The version-match itself is measurement
+beside this foundational statement.
+
+@node Quantum hybrid bound
+@subsection Post-quantum bound when the classical half is Shor-breakable
+
+@cindex quantum hybrid bound
+@cindex QROM
+H1 already cites Shor as why hybrids exist. The classical
+fallback protects only classical attackers: once the
+post-quantum half is broken, the composite holds only while
+ECDH does, and Shor would break ECDH. All of that, and the
+X-Wing/QSF bound used in this report, is in the classical
+random-oracle model.
+
+Starfighters (p.@: 15) says that for OW-PCVA/SDH, a QROM
+analysis would not be particularly useful, and only the
+classical ROM is considered @bibref{EPRINT-2025-1397}. The C2PRI
+proofs in Starfighters and Best of Both do state quantum /
+QROM bounds. What those papers do not state, and what this
+report does not claim, is a hybrid IND-CCA / either-half
+statement for the case where the classical half is modelled
+as broken by a quantum adversary and the random oracle is
+quantum-accessible.
+
+@node Two preprints
+@subsection Two-preprint placement
+
+@cindex Paper 1 concat versus LAMPS
+@cindex Paper 2 higher-order and manners
+Two manuscripts place the open foundational work. They are
+not chapters of this report, and they are not the product
+suggestion.
+
+Paper 1 is concatenation versus LAMPS: binding, C2PRI, and
+what each combiner actually assumes. It is the home of C3,
+of the joint LAMPS/QSF theorem for FrodoKEM, HQC and BIKE
+with a raw P-curve half, of the HQC C2PRI-versus-binding
+statement, and of the quantum hybrid bound when the
+classical half is Shor-breakable.
+
+Paper 2 is higher-order security together with all manners
+of joining. It is the home of the component-oracle
+definition, of the @srcref{https://www.rfc-editor.org/rfc/rfc9955, RFC 9955} axes that this provider does
+not ship (nesting, OR-verification, catalyst, and the other
+embeddings), and of the assessment of those manners under
+ordinary and higher-order games.
+
+@code{hybrid-provider} supplies instances for the two
+manners it already ships. It does not replace either
+manuscript.
+
+A question enters @ref{Runnable questions} only when it is
+still open, needs an experiment, and needs this provider.
+Seven questions pass that gate. Five of them came from an
+earlier search. Two come from the investigation map: a
+cut-out Falcon or MAYO half, and the same pair under
+concatenation and under LAMPS. The map of those questions,
+the history of the first five, and the candidates that did
+not hold belong to Chapter 6. This chapter stops before
+that table.
+
+@node Bridge (Instruments)
+@section Bridge
+
+Established in this chapter: proofs and models are
+foundational instruments a provider cannot supply; tests,
+suites and protocol checks are measurement instruments, some
+present and some missing; one-algorithm and joining
+investigations; @srcref{https://www.rfc-editor.org/rfc/rfc9955, RFC 9955} manner axes kept separate;
+higher-order security as a larger game with component
+oracles on the same keys; three open foundational items
+(joint LAMPS/QSF theorem, HQC C2PRI versus binding, quantum
+hybrid bound); and the two-preprint placement.
+
+Not established: any of those theorems; a higher-order
+definition; a manner taxonomy beyond the two manners this
+provider ships; and any of the seven measurement results.
+
+Next: @ref{Runnable questions}. An investigation becomes a
+question there only when it is still open, needs an
+experiment, and needs this provider. The seven-question
+table is the measurement dimension. It sits beside this
+chapter; it does not replace it.

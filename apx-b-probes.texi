@@ -1,0 +1,147 @@
+@node Probe methods
+@appendix Probe methods and run logs
+
+Measured line counts and attribution figures in
+@ref{Alternatives and side matters} come from three scripts under
+@file{probes/} in the release. This appendix names the scripts, the
+commands, and the summary figures. It does not embed the run logs.
+The verbatim logs are release assets:
+
+@cindex probes
+@cindex line counts
+@cindex HYBRID_COMPOSITE
+
+@itemize
+@item
+@file{probes/count_composite_loc.sh} --- comment-free non-blank C
+line counts, @code{composite_*} versus all, provider and test.
+
+@item
+@file{probes/probe_buildflag.sh} --- non-blank lines lexically
+inside @code{#ifdef HYBRID_COMPOSITE} regions.
+
+@item
+@file{probes/probe_attribution.sh} --- filename attribution, raw
+@code{wc} cross-check, test/script/CI surface, commit-path
+activity.
+
+@item
+@file{probes/RUN_LOG_loc.md} --- 2026-12-10 loc run (gcc 16.2.1).
+
+@item
+@file{probes/RUN_LOG_attribution.md} --- 2026-12-10 attribution and
+build-flag run, plus the issue-244 churn and lizard-rate notes.
+@end itemize
+
+Reproduce against a local clone of hybrid-provider; the
+commits that matter are @srcref{https://github.com/baentsch/hybrid-provider/tree/21b89a6, @code{21b89a6}} (main at the issue
+measurement) and @srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}} (main 2026-12-09).
+
+@menu
+* Line-count probe::
+* Build-flag probe::
+* Attribution probe::
+* Reproduce commands::
+@end menu
+
+@node Line-count probe
+@section Line-count probe
+
+@file{probes/count_composite_loc.sh} archives each commit, strips
+comments with @code{gcc -fpreprocessed -dD -E -P}, and counts
+non-blank lines. It does not attribute composite logic that lives
+inside @code{hybrid_*} files; that is a floor. The 2026-12-10 run
+recorded:
+
+@example
+21b89a6 prov_composite=3784 prov_all=9311
+test_composite=2330 test_all=19363
+e143b62 prov_composite=2666 prov_all=8225
+test_composite=2528 test_all=20553
+@end example
+
+The provider ratio 3,784 / 9,311 reproduces @srcref{https://github.com/baentsch/hybrid-provider/issues/246, issue 246} exactly. The
+issue's test-side number (2,601) does not reproduce; this method
+gives 2,330. Chapter@tie{}11 records that mismatch and does not use
+2,601 as a measured result.
+
+@node Build-flag probe
+@section Build-flag probe
+
+@file{probes/probe_buildflag.sh} counts non-blank, non-directive
+lines inside regions whose condition is exactly
+@code{HYBRID_COMPOSITE} / @code{defined(HYBRID_COMPOSITE)}. Nested
+non-composite @code{#if} inside such a region is included; the
+@code{#else} branch of a composite guard is excluded. The
+2026-12-10 run recorded:
+
+@example
+21b89a6 provider: in-HYBRID_COMPOSITE-block=109  (24 guard-blocks)
+e143b62 provider: in-HYBRID_COMPOSITE-block=116  (24 guard-blocks)
+21b89a6 test-noncomposite: in-HYBRID_COMPOSITE-block=665
+e143b62 test-noncomposite: in-HYBRID_COMPOSITE-block=641
+@end example
+
+Adding the provider guarded lines to the filename floor is how
+@ref{Alternatives and side matters} reaches 41.8% then 33.8%
+(``about a third'').
+
+@node Attribution probe
+@section Attribution probe
+
+@file{probes/probe_attribution.sh} is the read-only bundle used to
+falsify the share and cost claims. Summary figures used in the
+main text, all at the 2026-12-10 run unless noted:
+
+@itemize
+@item
+Raw @code{composite_*.@{c,h@}}: 4,968 at @srcref{https://github.com/baentsch/hybrid-provider/tree/21b89a6, @code{21b89a6}}, 3,640 at
+@srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}}. @srcref{https://github.com/baentsch/hybrid-provider/issues/246, Issue 246}'s ``~5,200 raw lines'' is not reproduced.
+
+@item
+Lines in @code{hybrid_*} mentioning ``composite'': 104 then 111.
+
+@item
+Non-composite provider lines: 5,527 then 5,559.
+
+@item
+Corpus/CMS interop scripts
+(@file{pqc_corpus_interop.py}, @file{pqc_corpus_common.py},
+@file{pqc_kem_cms_interop.sh}): 1,565 lines, +1 after.
+
+@item
+@file{ci.yml} lines mentioning composite: 10 and 10.
+@file{pqc-certs-interop.yml}: 138 lines, 9 mentions, identical.
+
+@item
+Commits touching @code{composite_*} in 90 days: 45 of 125 (36%);
+40 of those 45 also touch @code{hybrid_*}. Repository history
+starts 2026-05-29.
+
+@item
+@srcref{https://github.com/baentsch/hybrid-provider/issues/244, Issue 244} churn in @code{composite_*} files: 5,165 lines across
+5 of 6 merged PRs, versus 342 in other C/H/CMake.
+
+@item
+Duplicate rates 20.9% (@srcref{https://github.com/baentsch/hybrid-provider/issues/244, issue 244} baseline) to 5.35% on main
+(1.25% with @srcref{https://github.com/baentsch/hybrid-provider/pull/270, PR 270}, open) come from the PR author's lizard runs.
+They were not re-run. No lizard/jscpd reference was found in
+@file{.github} or @file{CMakeLists.txt} at @srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}}.
+@end itemize
+
+The full command output, including CI workflow excerpts and the
+per-PR numstat, is in @file{probes/RUN_LOG_attribution.md}. It is
+not copied here.
+
+@node Reproduce commands
+@section Reproduce commands
+
+Needs @code{gcc} and a clone of hybrid-provider. From the shelf
+that ships this manual:
+
+@example
+probes/count_composite_loc.sh <repo> 21b89a6 e143b62
+probes/probe_buildflag.sh     <repo> 21b89a6
+probes/probe_buildflag.sh     <repo> e143b62
+probes/probe_attribution.sh   <repo> 21b89a6 e143b62
+@end example

@@ -1,0 +1,891 @@
+@node Terms and constructions
+@chapter Terms and constructions
+
+Both constructions treated here pair a post-quantum (PQ) algorithm with
+a classical (traditional, T) one under one application-facing key.
+They differ in how the two halves are joined.  Sources do not use the
+words consistently; one paper calls concatenation ``composite''.  This
+report uses the table in @ref{Hybrid versus composite} for the rest of
+the text.
+
+The definitions that follow are the sets and functions used by later
+chapters, including the foundational chapters.  This report writes the
+application message as @math{m} (@srcref{https://www.rfc-editor.org/rfc/rfc10073, RFC@tie{}10073} @math{M} @bibref{RFC10073}),
+the derived message as @math{m'} (RFC @math{M'}), and the KEM domain
+label as @math{L} (the composite-KEM Label of
+@bibref{COMPOSITE-KEM-24}).
+
+@menu
+* Hybrid versus composite::
+* Formal ingredients::
+* Assembly of the constructions::
+* Shared provider shell::
+* Glossary::
+* Bridge (Terms)::
+@end menu
+
+@node Hybrid versus composite
+@section Hybrid versus composite
+
+@cindex concatenation hybrid
+@cindex LAMPS composite
+@cindex hybrid versus composite
+@cindex RFC 10024
+@cindex RFC 10073
+
+@raggedright
+@multitable @columnfractions 0.16 0.42 0.42
+@headitem @tab @strong{Concatenation hybrid} @tab @strong{Composite (LAMPS)}
+@item In one line
+@tab Two algorithms side by side; @*
+outputs joined simply, usually @*
+with an outer protocol KDF
+@tab One key; one operation; @*
+the combiner binds more than @*
+the raw secrets; accept needs @*
+both halves
+@item Spec
+@tab @bibref{RFC10024}, @*
+for @w{example} @samp{X25519MLKEM768}; @*
+concatenation signature rows @*
+in the same spirit
+@tab @bibref{RFC10073} @*
+(@w{composite} ML-DSA); @*
+@bibref{COMPOSITE-KEM-24} @*
+(@w{composite} ML-KEM)
+@item KEM secret
+@tab concatenation of the two secrets; @*
+no KEM-layer hash; order fixed @*
+by the algorithm identifier
+@tab SHA3-256 of both secrets, @*
+@math{ct_T}, @math{pk_T}, and label @*
+@math{L}; @math{ct_{PQ}} omitted @*
+under C2PRI
+@item Signature
+@tab both halves typically checked; @*
+wire form is @*
+implementation-defined
+@tab accept only if both halves @*
+verify on the RFC's @math{m'}; @*
+not OR
+@item Binding
+@tab outer transcript / KDF, @*
+for @w{example} TLS@tie{}1.3
+@tab PQ KEM is C2PRI if @math{ct_{PQ}} @*
+is left out; classical half @*
+contributes @math{ct_T} and @*
+@math{pk_T} into the hash
+@end multitable
+@end raggedright
+
+@node Formal ingredients
+@section Formal ingredients
+
+@cindex ambient sets
+@cindex formal definitions
+
+The block below is self-contained.  Encoding lengths for ML-DSA and
+ML-KEM come from @bibref{FIPS204} and @bibref{FIPS203}.
+Traditional signature encodings follow @bibref{RFC10073} section@tie{}4.  Composite KEM sets and the combiner follow
+@bibref{COMPOSITE-KEM-24}.
+
+@menu
+* Ambient sets::
+* Component signatures and V::
+* Composite signatures and Verify::
+* Component KEM sets::
+* Composite KEM and combiner::
+* Concatenation hybrids::
+* C2PRI property::
+* Ingredient dictionary::
+@end menu
+
+@node Ambient sets
+@subsection Ambient sets
+
+@cindex byte string
+@cindex CTX
+
+A byte is an integer in
+@math{\mathbb{B}=\{0,1,\ldots,255\}}.
+@math{\mathbb{B}^{n}} is the set of byte strings of length @math{n}.
+@math{\mathbb{B}^{*}} is the set of all finite byte strings.
+@math{\{0,1\}^{*}} is the set of all finite bit strings.  The ML-DSA
+and composite application-context set is
+
+@displaymath
+\mathit{CTX}=\bigcup_{i=0}^{255}\mathbb{B}^{i}.
+@end displaymath
+
+Every context used below is a member of @math{\mathit{CTX}}, so its
+length is at most 255 bytes.
+
+@node Component signatures and V
+@subsection Component signatures and V
+
+@cindex ML-DSA
+@cindex FIPS 204
+@cindex V_PQ
+@cindex V_T
+
+ML-DSA is @bibref{FIPS204}.  A parameter set assigns
+@math{(q,d,k,\ell,\eta,\lambda,\gamma_{1},\omega)} from @srcref{https://doi.org/10.6028/NIST.FIPS.204, FIPS@tie{}204}
+Table@tie{}1.  The FIPS encoding sets are
+
+@displaymath
+\mathit{PK}_{\mathrm{ML\text{-}DSA}}=\mathbb{B}^{32+32k(\mathrm{bitlen}(q-1)-d)},
+@end displaymath
+
+@displaymath
+\mathit{SK}_{\mathrm{ML\text{-}DSA}}^{\mathrm{FIPS}}=\mathbb{B}^{32+32+64+32\cdot((\ell+k)\cdot\mathrm{bitlen}(2\eta)+dk)},
+@end displaymath
+
+@displaymath
+M_{\mathrm{ML\text{-}DSA}}=\{0,1\}^{*},
+@end displaymath
+
+@displaymath
+\Sigma_{\mathrm{ML\text{-}DSA}}=\mathbb{B}^{\lambda/4+\ell\cdot 32\cdot(1+\mathrm{bitlen}(\gamma_{1}-1))+\omega+k}.
+@end displaymath
+
+@srcref{https://doi.org/10.6028/NIST.FIPS.204, FIPS@tie{}204} Table@tie{}2 gives the concrete lengths: ML-DSA-44 secret
+key 2560, public key 1312, signature 2420; ML-DSA-65 secret key 4032,
+public key 1952, signature 3309; ML-DSA-87 secret key 4896, public key
+2592, signature 4627.  @bibref{RFC10073} stores the ML-DSA
+secret as the 32-byte seed @math{\xi}, so
+
+@displaymath
+\mathit{SK}_{\mathrm{ML\text{-}DSA}}^{\mathrm{seed}}=\mathbb{B}^{32}.
+@end displaymath
+
+@code{ML-DSA.KeyGen_internal} (@srcref{https://doi.org/10.6028/NIST.FIPS.204, FIPS@tie{}204} Algorithm@tie{}6) expands
+@math{\xi} to an element of
+@math{\mathit{SK}_{\mathrm{ML\text{-}DSA}}^{\mathrm{FIPS}}} before
+@code{Sign}:
+
+@displaymath
+\mathrm{ML\text{-}DSA.KeyGen\_internal}\colon\mathbb{B}^{32}\to\mathit{PK}_{\mathrm{ML\text{-}DSA}}\times\mathit{SK}_{\mathrm{ML\text{-}DSA}}^{\mathrm{FIPS}}.
+@end displaymath
+
+The outer functions are
+
+@displaymath
+\mathrm{ML\text{-}DSA.KeyGen}\colon\{\,\}\to\mathit{PK}_{\mathrm{ML\text{-}DSA}}\times\mathit{SK}_{\mathrm{ML\text{-}DSA}}^{\mathrm{FIPS}},
+@end displaymath
+
+@displaymath
+\mathrm{ML\text{-}DSA.Sign}\colon\mathit{SK}_{\mathrm{ML\text{-}DSA}}^{\mathrm{FIPS}}\times\{0,1\}^{*}\times\mathit{CTX}\to\Sigma_{\mathrm{ML\text{-}DSA}}\cup\{\bot\},
+@end displaymath
+
+@displaymath
+\mathrm{ML\text{-}DSA.Verify}\colon\mathit{PK}_{\mathrm{ML\text{-}DSA}}\times\{0,1\}^{*}\times\Sigma_{\mathrm{ML\text{-}DSA}}\times\mathit{CTX}\to\{\mathsf{true},\mathsf{false},\bot\}.
+@end displaymath
+
+@srcref{https://doi.org/10.6028/NIST.FIPS.204, FIPS@tie{}204} Algorithm@tie{}3 (@code{ML-DSA.Verify}): if the length of
+@math{ctx} exceeds 255, the output is @math{\bot}.  Otherwise
+
+@displaymath
+M'_{\mathrm{bits}}=\mathrm{BytesToBits}(\mathrm{IntegerToBytes}(0,1)\,\|\,\mathrm{IntegerToBytes}(\lvert ctx\rvert,1)\,\|\,ctx)\,\|\,M
+@end displaymath
+
+and the output is
+@math{\mathrm{ML\text{-}DSA.Verify\_internal}(pk,M'_{\mathrm{bits}},\sigma)}
+(@srcref{https://doi.org/10.6028/NIST.FIPS.204, FIPS@tie{}204} Algorithm@tie{}8).
+
+Traditional signature encodings are @bibref{RFC10073} section@tie{}4.
+
+Ed25519: @math{\mathit{PK}=\mathbb{B}^{32}},
+@math{\mathit{SK}=\mathbb{B}^{32}},
+@math{\Sigma=\mathbb{B}^{64}}, messages in @math{\mathbb{B}^{*}}.
+
+Ed448: @math{\mathit{PK}=\mathbb{B}^{57}},
+@math{\mathit{SK}=\mathbb{B}^{57}},
+@math{\Sigma=\mathbb{B}^{114}}, messages in @math{\mathbb{B}^{*}}.
+
+An ECDSA public key is the uncompressed point
+@code{0x04}@tie{}@math{\|\,x\,\|\,y}.  The registered lengths, checked
+against @srcref{https://www.rfc-editor.org/rfc/rfc10073, RFC@tie{}10073} Appendix@tie{}A composite public-key sizes minus
+the ML-DSA public-key length, are @math{\mathbb{B}^{65}} for P-256 and
+brainpoolP256r1 (2017 minus 1952; 1377 minus 1312),
+@math{\mathbb{B}^{97}} for P-384 and brainpoolP384r1 (2049 minus 1952;
+2689 minus 2592), and @math{\mathbb{B}^{133}} for P-521 (2725 minus
+2592).  An ECDSA secret key is a DER encoding of @bibref{RFC5915} @code{ECPrivateKey} with @code{NamedCurve} set and without
+the @code{publicKey} field, a subset of @math{\mathbb{B}^{*}}.  An
+ECDSA signature is a DER encoding of @bibref{RFC3279}
+@code{Ecdsa-Sig-Value}, a @code{SEQUENCE} of two @code{INTEGER}s
+@math{r} and @math{s}, a subset of @math{\mathbb{B}^{*}} whose length
+is not constant.
+
+An RSA signature is an element of @math{\mathbb{B}^{k}} with
+@math{k=\lceil\mathrm{bitlen}(n)/8\rceil}, encoded as in @bibref{RFC8017} sections 8.1.1 or 8.2.1.  For the registered composite sizes,
+@math{k} is 256, 384, or 512.  An RSA public key is a DER encoding of
+@srcref{https://www.rfc-editor.org/rfc/rfc8017, RFC@tie{}8017} @code{RSAPublicKey} @math{(n,e)}.  An RSA private key is
+a DER encoding of @srcref{https://www.rfc-editor.org/rfc/rfc8017, RFC@tie{}8017} @code{RSAPrivateKey} version@tie{}0
+with @code{otherPrimeInfos} absent.  Both key encodings are subsets of
+@math{\mathbb{B}^{*}}.
+
+Write @math{\mathit{PK}_{T}^{\mathrm{sig}}},
+@math{\mathit{SK}_{T}^{\mathrm{sig}}}, and @math{\Sigma_{T}} for those
+traditional signature sets.  Write
+@math{\mathit{PK}_{\mathrm{PQ}}^{\mathrm{sig}}},
+@math{\mathit{SK}_{\mathrm{PQ}}^{\mathrm{sig}}}, and
+@math{\Sigma_{\mathrm{PQ}}} for the PQ signature sets of the named
+algorithm.  For ML-DSA those are
+@math{\mathit{PK}_{\mathrm{ML\text{-}DSA}}}, the FIPS or seed
+secret-key set above, and @math{\Sigma_{\mathrm{ML\text{-}DSA}}}.  For
+another PQ signature algorithm the algorithm identifier fixes the
+encoding sets.
+
+@math{V_{\mathrm{PQ}}} is the Verify function of the named PQ signature
+algorithm.  For an ML-DSA half that function is
+@math{\mathrm{ML\text{-}DSA.Verify}}, with context @math{\mathit{Label}}
+inside a composite.  For another PQ signature algorithm,
+@math{V_{\mathrm{PQ}}} is that algorithm's Verify on the sets fixed by
+its algorithm identifier.
+
+An octet string @math{w\in\mathbb{B}^{*}} is the ML-DSA message after
+the usual encoding of each byte as eight bits.  Write
+@math{\mathrm{Bits}(w)\in\{0,1\}^{*}} for that bit string.  The
+composite call uses @math{m'\in\mathbb{B}^{*}}.  The ML-DSA half then
+takes @math{\mathrm{Bits}(m')} as the @srcref{https://doi.org/10.6028/NIST.FIPS.204, FIPS@tie{}204} message
+@math{M\in\{0,1\}^{*}}.
+
+@displaymath
+V_{\mathrm{PQ}}\colon\mathit{PK}_{\mathrm{PQ}}^{\mathrm{sig}}\times\mathbb{B}^{*}\times\Sigma_{\mathrm{PQ}}\to\{\mathsf{true},\mathsf{false},\bot\}
+@end displaymath
+
+on the octet-string message space of the composite call.  For an ML-DSA
+half the context is an extra argument in @math{\mathit{CTX}}:
+
+@displaymath
+V_{\mathrm{PQ}}(\mathit{pk}_{\mathrm{PQ}},m',\sigma_{\mathrm{PQ}},\mathit{Label})
+=\mathrm{ML\text{-}DSA.Verify}(\mathit{pk}_{\mathrm{PQ}},\mathrm{Bits}(m'),\sigma_{\mathrm{PQ}},\mathit{Label}).
+@end displaymath
+
+@displaymath
+V_{\mathrm{T}}\colon\mathit{PK}_{T}^{\mathrm{sig}}\times\mathbb{B}^{*}\times\Sigma_{T}\to\{\mathsf{true},\mathsf{false}\}.
+@end displaymath
+
+@math{V_{\mathrm{T}}(\mathit{pk}_{T},m',\sigma_{T})} is
+@math{\mathrm{Trad.Verify}(\mathit{pk}_{T},m',\sigma_{T})}.  Composite
+ML-DSA leaves the EdDSA context unused.
+
+@node Composite signatures and Verify
+@subsection Composite signatures and Verify
+
+@cindex M'
+@cindex m'
+@cindex Verify_C
+@cindex Prefix
+@cindex Label
+
+@bibref{RFC10073} fixes
+
+@displaymath
+M_{C}=\mathbb{B}^{*},
+@end displaymath
+
+@displaymath
+\mathit{PK}_{C}^{\mathrm{sig}}=\{\mathit{pk}_{\mathrm{ML\text{-}DSA}}\,\|\,\mathit{pk}_{T}:\mathit{pk}_{\mathrm{ML\text{-}DSA}}\in\mathit{PK}_{\mathrm{ML\text{-}DSA}},\ \mathit{pk}_{T}\in\mathit{PK}_{T}^{\mathrm{sig}}\},
+@end displaymath
+
+@displaymath
+\mathit{SK}_{C}^{\mathrm{sig}}=\{\xi\,\|\,\mathit{sk}_{T}:\xi\in\mathbb{B}^{32},\ \mathit{sk}_{T}\in\mathit{SK}_{T}^{\mathrm{sig}}\},
+@end displaymath
+
+@displaymath
+\Sigma_{C}=\{\sigma_{\mathrm{ML\text{-}DSA}}\,\|\,\sigma_{T}:\sigma_{\mathrm{ML\text{-}DSA}}\in\Sigma_{\mathrm{ML\text{-}DSA}},\ \sigma_{T}\in\Sigma_{T}\}.
+@end displaymath
+
+@math{\mathit{Prefix}} is the 32-byte ASCII string
+@samp{CompositeAlgorithmSignatures2025}, hex
+@samp{436F6D706F73697465416C676F726974686D5369676E61747572657332303235}.
+@math{\mathit{Label}} is the fixed ASCII byte string assigned to the
+OID in @srcref{https://www.rfc-editor.org/rfc/rfc10073, RFC@tie{}10073} section@tie{}6, for example
+@samp{COMPSIG-MLDSA44-RSA2048-PSS-SHA256}.  @math{\mathrm{len}(ctx)} is
+one unsigned byte.  The pre-hash is
+
+@displaymath
+\mathrm{PH}\colon\mathbb{B}^{*}\to\mathbb{B}^{n_{\mathrm{PH}}}.
+@end displaymath
+
+SHA256 gives @math{n_{\mathrm{PH}}=32}.  SHA512 gives
+@math{n_{\mathrm{PH}}=64}.  SHAKE256/64 is SHAKE256 producing 64 bytes,
+so @math{n_{\mathrm{PH}}=64}.  Ed25519 composites use SHA512.  The
+Ed448 composite uses SHAKE256/64.  The derived message is
+
+@displaymath
+m'=\mathit{Prefix}\,\|\,\mathit{Label}\,\|\,\mathrm{len}(ctx)\,\|\,ctx\,\|\,\mathrm{PH}(m),
+@end displaymath
+
+with
+
+@displaymath
+\mathrm{len}(m')=32+\mathrm{len}(\mathit{Label})+1+\mathrm{len}(ctx)+n_{\mathrm{PH}},\qquad\mathrm{len}(ctx)\le 255.
+@end displaymath
+
+Deserialization of @math{\mathit{pk}\in\mathit{PK}_{C}^{\mathrm{sig}}}
+and @math{\sigma\in\Sigma_{C}} cuts at the ML-DSA length fixed by the
+OID.  Then
+
+@displaymath
+\mathrm{Verify}_{C}\colon\mathit{PK}_{C}^{\mathrm{sig}}\times M_{C}\times\Sigma_{C}\times\mathit{CTX}\to\{\mathsf{true},\mathsf{false}\}
+@end displaymath
+
+returns @math{\mathsf{true}} if and only if both
+
+@displaymath
+V_{\mathrm{PQ}}(\mathit{pk}_{\mathrm{PQ}},m',\sigma_{\mathrm{PQ}},\mathit{Label})=\mathsf{true}
+@end displaymath
+
+and
+
+@displaymath
+V_{\mathrm{T}}(\mathit{pk}_{T},m',\sigma_{T})=\mathsf{true}.
+@end displaymath
+
+If the length of @math{ctx} exceeds 255, or deserialization fails, or a
+component value has the wrong type or length, the output is
+@math{\mathsf{false}} or an error.  @srcref{https://www.rfc-editor.org/rfc/rfc10073, RFC@tie{}10073} writes this function
+@math{\mathrm{Verify}(\mathit{pk},M,s,\mathit{ctx})}.
+
+@node Component KEM sets
+@subsection Component KEM sets
+
+@cindex ciphertext
+@cindex Encaps
+@cindex Decaps
+@cindex ML-KEM
+@cindex FIPS 203
+
+A ciphertext @math{ct} is an element of the ciphertext set @math{C}.
+For a component @math{X}, @math{ct_{X}\in C_{X}}.
+
+@displaymath
+\mathrm{Encaps}_{X}\colon\mathit{PK}_{X}^{\mathrm{kem}}\to K_{X}\times C_{X},
+@end displaymath
+
+@displaymath
+\mathrm{Decaps}_{X}\colon\mathit{SK}_{X}^{\mathrm{kem}}\times C_{X}\to K_{X}\cup\{\bot\}.
+@end displaymath
+
+@math{\mathrm{Encaps}_{X}(\mathit{pk})} returns
+@math{(\mathit{ss},\mathit{ct})} with @math{\mathit{ss}\in K_{X}} and
+@math{\mathit{ct}\in C_{X}}.
+@math{\mathrm{Decaps}_{X}(\mathit{sk},\mathit{ct})} returns an element
+of @math{K_{X}} or @math{\bot}.  ML-KEM uses implicit rejection: a
+failed internal check still returns a 32-byte value in @math{K}; a
+wrong-length ciphertext is an error.
+
+ML-KEM is @bibref{FIPS203}.  Table@tie{}3 gives: ML-KEM-512
+public key @math{\mathbb{B}^{800}}, FIPS secret
+@math{\mathbb{B}^{1632}}, ciphertext @math{\mathbb{B}^{768}}, shared
+secret @math{\mathbb{B}^{32}}; ML-KEM-768 public key
+@math{\mathbb{B}^{1184}}, FIPS secret @math{\mathbb{B}^{2400}},
+ciphertext @math{\mathbb{B}^{1088}}, shared secret
+@math{\mathbb{B}^{32}}; ML-KEM-1024 public key
+@math{\mathbb{B}^{1568}}, FIPS secret @math{\mathbb{B}^{3168}},
+ciphertext @math{\mathbb{B}^{1568}}, shared secret
+@math{\mathbb{B}^{32}}.  In the Algorithm 20--21 types,
+@math{\mathit{ek}\in\mathbb{B}^{384k+32}},
+@math{\mathit{dk}\in\mathbb{B}^{768k+96}}, the ciphertext lies in
+@math{\mathbb{B}^{32(d_{u}k+d_{v})}}, and the shared secret lies in
+@math{\mathbb{B}^{32}}.
+@bibref{COMPOSITE-KEM-24} stores the
+ML-KEM secret as the 64-byte seed @math{d\,\|\,z}, so
+
+@displaymath
+\mathit{SK}_{\mathrm{ML\text{-}KEM}}^{\mathrm{seed}}=\mathbb{B}^{64}.
+@end displaymath
+
+X25519: @math{\mathit{PK}=\mathbb{B}^{32}},
+@math{\mathit{SK}=\mathbb{B}^{32}}, @math{C=\mathbb{B}^{32}}, DH output
+@math{K=\mathbb{B}^{32}}.  X448:
+@math{\mathit{PK}=\mathbb{B}^{56}},
+@math{\mathit{SK}=\mathbb{B}^{56}}, @math{C=\mathbb{B}^{56}}, DH output
+@math{K=\mathbb{B}^{56}}.  An ECDH ciphertext and public key use the
+same uncompressed encoding and the same lengths as the ECDSA public
+keys above.  The ECDH private key is an @bibref{RFC5915}
+@code{ECPrivateKey} DER encoding under that same rule.  RSA-OAEP KEM
+@code{Encaps} samples a 256-bit secret, so @math{K=\mathbb{B}^{32}},
+and @math{ct} is the OAEP ciphertext in @math{\mathbb{B}^{k}} for
+modulus length @math{k}.  @code{ss_len} is 256 bits in @srcref{https://datatracker.ietf.org/doc/html/draft-ietf-lamps-pq-composite-kem-24, draft-24}
+section@tie{}6.1.  Write @math{\mathit{PK}_{T}^{\mathrm{kem}}},
+@math{\mathit{SK}_{T}^{\mathrm{kem}}}, @math{C_{T}}, and @math{K_{T}}
+for those traditional KEM sets.  Write
+@math{\mathit{PK}_{\mathrm{PQ}}^{\mathrm{kem}}},
+@math{\mathit{SK}_{\mathrm{PQ}}^{\mathrm{kem}}}, @math{C_{\mathrm{PQ}}},
+and @math{K_{\mathrm{PQ}}} for the PQ KEM sets of the named algorithm.
+For ML-KEM those are the @srcref{https://doi.org/10.6028/NIST.FIPS.203, FIPS@tie{}203} sets above.
+
+@node Composite KEM and combiner
+@subsection Composite KEM and combiner
+
+@cindex combiner
+@cindex SHA3-256
+@cindex Encaps_C
+@cindex Decaps_C
+@cindex ct_PQ
+
+@bibref{COMPOSITE-KEM-24} fixes
+
+@displaymath
+C_{C}=\{\mathit{ct}_{\mathrm{ML\text{-}KEM}}\,\|\,\mathit{ct}_{T}:\mathit{ct}_{\mathrm{ML\text{-}KEM}}\in C_{\mathrm{ML\text{-}KEM}},\ \mathit{ct}_{T}\in C_{T}\}.
+@end displaymath
+
+Deserialization cuts at 1088 for ML-KEM-768 and at 1568 for
+ML-KEM-1024.
+
+@displaymath
+\mathit{PK}_{C}^{\mathrm{kem}}=\{\mathit{pk}_{\mathrm{ML\text{-}KEM}}\,\|\,\mathit{pk}_{T}:\mathit{pk}_{\mathrm{ML\text{-}KEM}}\in\mathit{PK}_{\mathrm{ML\text{-}KEM}},\ \mathit{pk}_{T}\in\mathit{PK}_{T}^{\mathrm{kem}}\},
+@end displaymath
+
+@displaymath
+\mathit{SK}_{C}^{\mathrm{kem}}=\{\mathit{mlkemSeed}\,\|\,\mathit{tradSK}:\mathit{mlkemSeed}\in\mathbb{B}^{64},\ \mathit{tradSK}\in\mathit{SK}_{T}^{\mathrm{kem}}\},
+@end displaymath
+
+@displaymath
+K_{C}=\mathbb{B}^{32}.
+@end displaymath
+
+The combiner hash is
+@math{\mathrm{SHA3\text{-}256}\colon\mathbb{B}^{*}\to\mathbb{B}^{32}},
+and
+
+@displaymath
+\mathit{ss}=\mathrm{SHA3\text{-}256}(\mathit{ss}_{\mathrm{PQ}}\,\|\,\mathit{ss}_{T}\,\|\,\mathit{ct}_{T}\,\|\,\mathit{pk}_{T}\,\|\,L).
+@end displaymath
+
+@math{L} is the byte string assigned to the composite-KEM OID in
+@srcref{https://datatracker.ietf.org/doc/html/draft-ietf-lamps-pq-composite-kem-24, draft-24}.  Most labels are ASCII, for example @samp{MLKEM768-P256}.
+The @code{id-MLKEM768-X25519-SHA3-256} label is the six bytes with hex
+@samp{5c2e2f2f5e5c}.  @math{\mathit{ct}_{\mathrm{PQ}}} is an element of
+@math{C_{\mathrm{PQ}}} and an input to @math{\mathrm{Decaps}}.  The
+combiner input is
+@math{\mathit{ss}_{\mathrm{PQ}}\,\|\,\mathit{ss}_{T}\,\|\,\mathit{ct}_{T}\,\|\,\mathit{pk}_{T}\,\|\,L}.
+
+@displaymath
+\mathrm{Encaps}_{C}\colon\mathit{PK}_{C}^{\mathrm{kem}}\to K_{C}\times C_{C},
+@end displaymath
+
+@displaymath
+\mathrm{Decaps}_{C}\colon\mathit{SK}_{C}^{\mathrm{kem}}\times C_{C}\to K_{C}\cup\{\bot\}.
+@end displaymath
+
+@math{\mathrm{Encaps}_{C}(\mathit{pk})} deserializes @math{\mathit{pk}},
+runs both component @math{\mathrm{Encaps}} maps, serializes
+@math{\mathit{ct}=\mathit{ct}_{\mathrm{ML\text{-}KEM}}\,\|\,\mathit{ct}_{T}\in C_{C}},
+and returns that ciphertext with the combiner output in @math{K_{C}}.
+@math{\mathrm{Decaps}_{C}(\mathit{sk},\mathit{ct})} deserializes both,
+expands @math{\mathit{mlkemSeed}}, runs both component
+@math{\mathrm{Decaps}} maps, and returns the same combiner output.
+The combiner also uses @math{\mathit{pk}_{T}} and @math{L}.
+
+The RFC and FIPS lengths in this block apply to the LAMPS ML-DSA and
+ML-KEM composites.  An experimental algorithm identifier (FrodoKEM,
+HQC, BIKE, Falcon, MAYO, UOV, SNOVA, CROSS, MQOM) fixes its own
+encoding sets.  The same function types apply.
+
+@node Concatenation hybrids
+@subsection Concatenation hybrids
+
+@cindex concatenation hybrid
+@cindex concatenation KEM
+@cindex concatenation signature
+
+A concatenation KEM uses those component sets with no KEM-layer hash.
+Byte order is fixed by the algorithm identifier:
+
+@displaymath
+\mathit{ss}=\mathit{ss}_{\mathrm{PQ}}\,\|\,\mathit{ss}_{T},\qquad\mathit{ss}_{\mathrm{PQ}}\in K_{\mathrm{PQ}},\ \mathit{ss}_{T}\in K_{T},
+@end displaymath
+
+@displaymath
+\mathit{ct}=\mathit{ct}_{\mathrm{PQ}}\,\|\,\mathit{ct}_{T},\qquad\mathit{ct}_{\mathrm{PQ}}\in C_{\mathrm{PQ}},\ \mathit{ct}_{T}\in C_{T}.
+@end displaymath
+
+A concatenation hybrid applies the same component verifiers to the
+application message @math{m}, with no composite representative
+@math{m'}:
+
+@displaymath
+V_{\mathrm{PQ}}(\mathit{pk}_{\mathrm{PQ}},m,\sigma_{\mathrm{PQ}},\mathit{ctx})\land V_{\mathrm{T}}(\mathit{pk}_{T},m,\sigma_{T}),
+@end displaymath
+
+with @math{\mathit{ctx}\in\mathit{CTX}} when the PQ half is ML-DSA.
+
+@node C2PRI property
+@subsection C2PRI
+
+@cindex C2PRI
+@cindex ciphertext second-preimage resistance
+
+@dfn{C2PRI} (ciphertext second-preimage resistance) is the following
+property.  Given a ciphertext, it is hard to find a different
+ciphertext that decapsulates to the same shared secret.  That is why
+the composite KEM combiner may omit @math{\mathit{ct}_{\mathrm{PQ}}}.
+The omission is a premise on the PQ KEM, not a property of
+concatenation.  Appendix@tie{}A records the related IND-CCA and binding
+games.
+
+@node Ingredient dictionary
+@subsection Ingredient dictionary
+
+A hybrid or composite is built from two component algorithms, named PQ
+and T.  Each component is an ordinary public-key algorithm on its own.
+Byte order of concatenations is fixed by each hybrid or composite
+algorithm identifier, OID, or TLS code point.
+
+If the component is a KEM (for example ML-KEM, or a KEM-style wrap of
+ECDH):
+
+@raggedright
+@multitable @columnfractions 0.16 0.46 0.38
+@headitem @strong{Symbol} @tab @strong{Mathematical meaning} @tab @strong{Programmatic meaning} @*
+@strong{(OpenSSL-shaped)}
+@item @code{pk_X}
+@tab element of @math{\mathit{PK}_{X}^{\mathrm{kem}}}
+@tab @code{EVP_PKEY} (public) @*
+for that component algorithm
+@item @code{sk_X}
+@tab element of @math{\mathit{SK}_{X}^{\mathrm{kem}}}
+@tab @code{EVP_PKEY} (private) @*
+for that component
+@item @code{Encaps_X}
+@tab @math{\mathrm{Encaps}_X\colon\mathit{PK}_{X}^{\mathrm{kem}}\to K_X\times C_X}, @*
+returning @math{(\mathit{ss}_X,\mathit{ct}_X)}
+@tab @code{EVP_PKEY_encapsulate} @*
+(or ECDH derive for some @*
+classical halves)
+@item @code{Decaps_X}
+@tab @math{\mathrm{Decaps}_X\colon\mathit{SK}_{X}^{\mathrm{kem}}\times C_X\to K_X\cup\{\bot\}}
+@tab @code{EVP_PKEY_decapsulate}
+@item @code{ct_X}
+@tab element of @math{C_X}
+@tab Opaque byte string returned @*
+or consumed by encapsulate @*
+or decapsulate
+@item @code{ss_X}
+@tab element of @math{K_X}; for ML-KEM, @*
+@math{K=\mathbb{B}^{32}}; the composite @*
+output is also @math{\mathbb{B}^{32}}
+@tab Byte buffer of length fixed @*
+by that component
+@item @code{L}
+@tab the Label byte string of that @*
+composite-KEM OID, an element @*
+of @math{\mathbb{B}^{*}}
+@tab domain separator consumed @*
+by the combiner
+@end multitable
+@end raggedright
+
+If the component is a signature (for example ML-DSA or ECDSA):
+
+@raggedright
+@multitable @columnfractions 0.16 0.50 0.34
+@headitem @strong{Symbol} @tab @strong{Mathematical meaning} @tab @strong{Programmatic meaning}
+@item @code{pk_X}, @code{sk_X}
+@tab elements of @math{\mathit{PK}_{X}^{\mathrm{sig}}} @*
+and @math{\mathit{SK}_{X}^{\mathrm{sig}}}
+@tab @code{EVP_PKEY} public / private
+@item @code{m}
+@tab element of @math{M_C=\mathbb{B}^{*}} @*
+(@srcref{https://www.rfc-editor.org/rfc/rfc10073, RFC@tie{}10073} @math{M})
+@tab Application bytes (TLS transcript, @*
+document, and similar)
+@item @code{m'}
+@tab element of @math{\mathbb{B}^{*}} (RFC @math{M'})
+@tab Bytes built by the composite or @*
+hybrid layer before calling each @*
+component
+@item @code{ctx}
+@tab element of @math{\mathit{CTX}}
+@tab application context; composite @*
+ML-DSA encodes the length of @*
+@code{ctx} as one unsigned byte
+@item @code{Sign_X}
+@tab for ML-DSA, @*
+@math{\mathrm{ML\text{-}DSA.Sign}\colon\mathit{SK}_{\mathrm{ML\text{-}DSA}}^{\mathrm{FIPS}}\times\{0,1\}^{*}\times\mathit{CTX}\to\Sigma_{\mathrm{ML\text{-}DSA}}\cup\{\bot\}} @*
+with context @math{\mathit{Label}}; @*
+for the @w{traditional} half, @*
+@math{\mathrm{Trad.Sign}\colon\mathit{SK}_{T}^{\mathrm{sig}}\times\mathbb{B}^{*}\to\Sigma_T}
+@tab @code{EVP_PKEY_sign} @*
+(or digest-sign) on the @*
+component key
+@item @code{V_PQ}
+@tab Verify of the named PQ signature @*
+algorithm on the sets fixed by its @*
+algorithm identifier; for an ML-DSA @*
+half, @math{\mathrm{ML\text{-}DSA.Verify}} with @*
+context @math{\mathit{Label}} on @*
+@math{\mathrm{Bits}(m')}, called as @*
+@math{V_{\mathrm{PQ}}(\mathit{pk}_{\mathrm{PQ}},m',\sigma_{\mathrm{PQ}},\mathit{Label})}
+@tab @code{EVP_PKEY_verify} @*
+on the PQ component
+@item @code{V_T}
+@tab @math{\mathrm{Trad.Verify}\colon\mathit{PK}_{T}^{\mathrm{sig}}\times\mathbb{B}^{*}\times\Sigma_T\to\{\mathsf{true},\mathsf{false}\}}, @*
+called as @math{V_{\mathrm{T}}(\mathit{pk}_T,m',\sigma_T)}
+@tab @code{EVP_PKEY_verify} on the @*
+@w{traditional} component
+@item @code{sigma_X}
+@tab element of @math{\Sigma_X}; ML-DSA, @*
+Ed25519, Ed448, and RSA signatures @*
+have the lengths in the definition @*
+block; an ECDSA signature is a DER @*
+@code{Ecdsa-Sig-Value} whose length @*
+varies
+@tab Opaque byte string
+@end multitable
+@end raggedright
+
+@math{V_{\mathrm{PQ}}} is the Boolean result of verifying the PQ half
+against @math{m'}.  @math{\mathit{ss}} is the KEM shared secret that
+the application or TLS feeds into a KDF.
+
+@node Assembly of the constructions
+@section Assembly of the constructions
+
+@cindex assembly
+@cindex accept rule
+
+The sequences below assemble the ingredients of
+@ref{Formal ingredients}.  They are construction facts, not
+measurements.
+
+@menu
+* Concatenation KEM assembly::
+* Composite KEM assembly::
+* Composite signature assembly::
+* Weak test of m::
+@end menu
+
+@node Concatenation KEM assembly
+@subsection Concatenation KEM assembly
+
+@enumerate
+@item
+Run both components: obtain @math{(\mathit{ct}_{\mathrm{PQ}},\mathit{ss}_{\mathrm{PQ}})}
+and @math{(\mathit{ct}_{T},\mathit{ss}_{T})}.
+@item
+Hybrid ciphertext, the value that goes on the wire or to the peer:
+@math{\mathit{ct}:=\mathit{ct}_{\mathrm{PQ}}\,\|\,\mathit{ct}_{T}}, with
+lengths known from the algorithm identifier.
+@item
+Hybrid shared secret, the value the KEM API returns upward:
+@math{\mathit{ss}:=\mathit{ss}_{\mathrm{PQ}}\,\|\,\mathit{ss}_{T}}.
+@item
+No SHA3 at this layer.  If ciphertexts or public keys must be bound,
+that is the job of an outer KDF (for example TLS@tie{}1.3 HKDF over the
+handshake transcript).
+@end enumerate
+
+@node Composite KEM assembly
+@subsection Composite KEM assembly
+
+@enumerate
+@item
+Same first step: obtain
+@math{(\mathit{ct}_{\mathrm{PQ}},\mathit{ss}_{\mathrm{PQ}})} and
+@math{(\mathit{ct}_{T},\mathit{ss}_{T})}.
+@item
+Same wire ciphertext shape:
+@math{\mathit{ct}:=\mathit{ct}_{\mathrm{PQ}}\,\|\,\mathit{ct}_{T}}.
+@item
+Different shared secret:
+@math{\mathit{ss}:=\mathrm{SHA3\text{-}256}(\mathit{ss}_{\mathrm{PQ}}\,\|\,\mathit{ss}_{T}\,\|\,\mathit{ct}_{T}\,\|\,\mathit{pk}_{T}\,\|\,L)}
+with domain label @math{L} fixed by the composite algorithm identifier.
+@item
+@math{\mathit{ct}_{\mathrm{PQ}}} is not an input to that hash.
+Soundness of that omission is the C2PRI assumption on the PQ KEM
+(@pxref{C2PRI property}).
+@end enumerate
+
+@node Composite signature assembly
+@subsection Composite signature assembly
+
+@enumerate
+@item
+Build @math{m'} from the application message @math{m} as @bibref{RFC10073} specifies (prefix, context, labels).  This is why @math{m'}
+may differ from @math{m}.
+@item
+Sign each half.  For an ML-DSA half,
+@math{\sigma_{\mathrm{PQ}}\leftarrow\mathrm{Sign}_{\mathrm{PQ}}(\mathit{sk}_{\mathrm{PQ}},m',\mathit{Label})},
+using context @math{\mathit{Label}}.  Then
+@math{\sigma_{T}\leftarrow\mathrm{Sign}_{T}(\mathit{sk}_{T},m')}.
+@item
+Wire signature: @math{\sigma:=\sigma_{\mathrm{PQ}}\,\|\,\sigma_{T}}.
+Deserialization cuts at the ML-DSA length fixed by the OID.  ML-DSA,
+Ed25519, Ed448, and RSA halves have the lengths in the definition
+block; an ECDSA half is a DER @code{Ecdsa-Sig-Value} whose length
+varies.
+@item
+Accept rule (conjunction):
+@math{\mathrm{Verify}_{C}(\mathit{pk},m,\sigma,\mathit{ctx})=\mathsf{true}}
+if and only if
+@math{V_{\mathrm{PQ}}(\mathit{pk}_{\mathrm{PQ}},m',\sigma_{\mathrm{PQ}},\mathit{Label})=\mathsf{true}}
+and
+@math{V_{\mathrm{T}}(\mathit{pk}_{T},m',\sigma_{T})=\mathsf{true}}.
+@item
+Accept requires both component verifiers to return true.
+@end enumerate
+
+The same accept rule, written as an equivalence, is
+
+@displaymath
+\mathrm{Verify}_{C}(\mathit{pk},m,\sigma,\mathit{ctx})=\mathsf{true}
+\iff
+V_{\mathrm{PQ}}(\mathit{pk}_{\mathrm{PQ}},m',\sigma_{\mathrm{PQ}},\mathit{Label})=\mathsf{true}\land
+V_{\mathrm{T}}(\mathit{pk}_{T},m',\sigma_{T})=\mathsf{true}.
+@end displaymath
+
+@node Weak test of m
+@subsection Weak test of m
+
+A one-byte flip of @math{m} is a weak test of the composite accept
+rule.  If @math{m} is changed, @math{m'} is rebuilt, and verify fails,
+that can still happen when the implementation only checks one half
+(that half alone rejects the new @math{m'}).  To show that both halves
+bind, corrupt @math{\sigma_{\mathrm{PQ}}} alone (expect reject) and
+corrupt @math{\sigma_{T}} alone (expect reject).  That is the AND
+check.  The in-tree file @file{hybrid_op_neg_test.c} uses that
+half-flip pattern.
+
+@node Shared provider shell
+@section Shared provider shell
+
+@cindex algN-propquery
+@cindex keymgmt
+@cindex EVP
+
+Both families share the same engineering shell in
+@code{hybrid-provider}: one EVP algorithm name, one keymgmt, and
+component fetch via @code{algN-propquery} (or defaults).  They differ
+in the combiner and wire module, not in whether two providers can
+supply the halves.
+
+The application, TLS, and CMS call EVP.  EVP reaches the hybrid
+provider.  Inside that provider, keymgmt feeds the KEM and signature
+operations; those operations feed the combiner; the combiner is either
+concatenation or LAMPS.  Each half is fetched from a component
+provider, which may be a PQ provider or a classical provider, under
+@code{algN-propquery}.
+
+@node Glossary
+@section Glossary
+
+@cindex glossary
+@cindex experimental tier
+@cindex prototype tier
+@cindex standardized tier
+@cindex per-component provider routing
+@cindex TLS sigalg
+@cindex CMS KEMRI
+@cindex measurement
+@cindex foundational
+
+@table @asis
+@item Option 1
+Keep composites as they are.
+
+@item Option 2
+Keep them, but off by default.
+
+@item Option 3
+Keep only the experimental tier.
+
+@item Option 4
+Remove composites and point users to OpenSSL's default provider or to
+composite-provider.
+
+@item Standardized tier
+Composite rows whose PQ half is a NIST-standardized algorithm, served
+against @bibref{RFC10073} or the @bibref{COMPOSITE-KEM-24}: composite ML-DSA signatures and composite ML-KEM
+KEMs.  At the suggestion, this tier holds composite KEMs and composite
+TLS code points that the OpenSSL pull requests listed in @srcref{https://github.com/baentsch/hybrid-provider/issues/246, issue@tie{}246}
+do not yet offer.
+
+@item Experimental tier
+Composites on research PQ algorithms not yet NIST-standardized, on a
+private OID arc.  The quarry counts 13 signature rows and 9 KEM rows
+in this tier at @srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}}.  The PQ halves include FrodoKEM, HQC,
+and BIKE among the KEMs, and Falcon, MAYO, UOV, SNOVA, CROSS, and MQOM
+among the signatures.  The same function types as the LAMPS ML-DSA and
+ML-KEM composites apply; each experimental algorithm identifier fixes
+its own encoding sets.
+
+@item Prototype tier
+The eight @srcref{https://datatracker.ietf.org/doc/draft-song-lamps-pq-composite-frodokem/, draft-song FrodoKEM} combinations added at @srcref{https://github.com/baentsch/hybrid-provider/tree/d636bc9, @code{d636bc9}}
+(@srcref{https://github.com/baentsch/hybrid-provider/pull/294, pull request@tie{}294}) under prototype OIDs
+@code{1.3.6.1.4.1.22554.5.12.1} through @code{.8}.  Labels, OIDs, and
+pairings differ from the experimental FrodoKEM rows, which pair
+FrodoKEM with NIST P-curves.  The prototype pairings are FrodoKEM with
+X25519, X448, and RSA.  The experimental P-curve rows remain.
+
+@item Per-component provider routing
+Each half of a composite or hybrid is fetched from a possibly different
+OpenSSL provider, selected by @code{alg1-propquery} through
+@code{alg4-propquery}.
+
+@item TLS sigalg
+A TLS handshake signature algorithm identifier (code point) naming the
+signature scheme used in the handshake.
+
+@item CMS KEMRI
+CMS recipient info for KEMs: the Cryptographic Message Syntax structure
+that carries a KEM ciphertext to a recipient.
+
+@item Measurement
+A check this provider can run: a test, a protocol observation, a
+size or time measurement, or a decode-and-verify experiment.
+
+@item Foundational
+A definition, a theorem, a cryptanalytic statement, or a quantum
+model.  Foundational items are not replaced by the seven measurement
+questions.
+
+@item Concatenation hybrid
+See @ref{Hybrid versus composite}.  Two algorithms side by side;
+outputs joined simply, usually with an outer protocol KDF.
+
+@item LAMPS composite
+See @ref{Hybrid versus composite}.  One key; one operation; the
+combiner binds more than the raw secrets; accept needs both halves.
+
+@item Combiner
+The map that glues the outputs of the two halves into one shared
+secret or one accept/reject result.
+
+@item @math{m'} (RFC @math{M'})
+The derived message built from prefix, label, context, and pre-hash of
+the application message, as defined in
+@ref{Composite signatures and Verify}.
+
+@item C2PRI
+Ciphertext second-preimage resistance; @pxref{C2PRI property}.
+@end table
+
+@node Bridge (Terms)
+@section Bridge
+
+@table @asis
+@item Established
+Concatenation hybrids and LAMPS composites are distinguished by the
+comparison table.  Ambient sets, component and composite signature
+sets, @math{V_{\mathrm{PQ}}} and @math{V_{\mathrm{T}}}, @math{m'},
+@math{\mathrm{Verify}_{C}}, component and composite KEM sets, the
+SHA3-256 combiner, concatenation joins, and C2PRI are defined with set
+membership.  The glossary fixes the four issue options, the three
+tiers, per-component routing, TLS sigalg, CMS KEMRI, and the
+measurement versus foundational split.
+
+@item Not established
+No reason to build a pair has been argued.  No claim has been made
+that LAMPS adds a property concatenation lacks.  No uniqueness,
+demand, or risk finding has been recorded.
+
+@item Next
+@ref{Why combine} states the shared grounds for pairing a PQ algorithm
+with a classical one, and records that concatenation already applies
+those grounds inside this provider.
+@end table

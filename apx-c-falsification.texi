@@ -1,0 +1,238 @@
+@node Falsification index
+@appendix Falsification index
+
+The ledger in @file{FALSIFICATION.md} (2026-12-10, with the
+2026-12-13 supersession of the claim that issue@tie{}246 had to be
+decided before issue@tie{}225) is the index of the falsification
+pass on @srcref{https://github.com/baentsch/hybrid-provider/issues/246, issue 246}. This appendix lists that ledger and the detail
+assets in the release. It does not re-judge the claims and does not
+add verdicts.
+
+@cindex falsification
+@cindex A1
+@cindex A7
+
+Read the assets in the release zip.
+
+@menu
+* Falsification ledger::
+* Detail assets::
+* Open items recorded in the ledger::
+@end menu
+
+@node Falsification ledger
+@section Falsification ledger
+
+The table below is the ledger as recorded in
+@file{FALSIFICATION.md}. Verdicts are those of that pass, reviewed
+against primary evidence as that file states. They are not
+re-opened here.
+
+@raggedright
+@multitable @columnfractions 0.10 0.30 0.22 0.38
+@headitem @strong{Ledger id}
+  @tab @strong{Claim (as attacked)}
+  @tab @strong{Verdict}
+  @tab @strong{Surviving form / note}
+@item A1a
+  @tab @srcref{https://github.com/openssl/openssl/pull/32886, openssl#32886} ``now'' @*
+@code{CHANGES_REQUESTED} @*
+versus @srcref{https://github.com/baentsch/hybrid-provider/issues/246, #246} ``under review''
+  @tab WEAKENED, drop
+  @tab Only CR review is bob-beck @*
+2026-10-13, before @srcref{https://github.com/baentsch/hybrid-provider/issues/246, #246}; ``under @*
+review'' is a fair summary.
+@item A1b
+  @tab @srcref{https://github.com/baentsch/hybrid-provider/issues/246, #246} ``GitHub detects no license @*
+file'' for CompositeCrypto is wrong
+  @tab SURVIVES
+  @tab Standard Apache-2.0 LICENSE, sole @*
+commit 2025-11-01; repo and /license @*
+API both apache-2.0.
+@item A1c
+  @tab @srcref{https://github.com/openssl/openssl/pull/34081, openssl#34081} REVIEW_REQUIRED
+  @tab SURVIVES
+  @tab Matches @srcref{https://github.com/baentsch/hybrid-provider/issues/246, #246} (no correction).
+@item A1-share
+  @tab Composite provider share fell @*
+after @srcref{https://github.com/baentsch/hybrid-provider/issues/244, #244}
+  @tab SURVIVES, corrected
+  @tab 41.8% to 33.8% with composite code @*
+in hybrid_* attributed (filename-only @*
+40.6% to 32.4% is a floor). Say @*
+``about a third''. @srcref{https://github.com/baentsch/hybrid-provider/issues/246, #246}'s ``~5,200 raw @*
+lines'' not reproduced (4,968).
+@item A2a
+  @tab Only @w{hybrid-provider} serves @*
+research-PQ composites
+  @tab WEAKENED
+  @tab True among OpenSSL providers. @*
+Outside: openca/libpki Falcon512 @*
+composites (pre-standard, 2024), @*
+composite-FrodoKEM Python ref, Rust @*
+pqhybridsign.
+@item A2b
+  @tab Only @w{hybrid-provider} offers @*
+per-component routing for composites
+  @tab SURVIVES
+  @tab Phrase as per-slot routing (NULL @*
+propq already follows global @*
+default_properties).
+@item A2c
+  @tab Only @w{hybrid-provider} offers @*
+composite TLS sigalgs / CMS KEMRI
+  @tab FALSIFIED as worded
+  @tab Narrower surviving form, after the @*
+TLS correction: only one for @*
+research-PQ composites in CMS. @*
+Experimental composite rows have TLS @*
+code point 0.
+@item A2d
+  @tab No demonstrated research demand
+  @tab WEAKENED @*
+(stands narrowly)
+  @tab No external use of @*
+@w{hybrid-provider} composites (forks @*
+0 ahead); all thread support is @*
+maintainer rationale.
+@item A3
+  @tab Side-by-side needs one provider @*
+and is a research need
+  @tab WEAKENED
+  @tab Two providers suffice for ML-DSA @*
+size/cert comparisons. One provider @*
+needed only for research-PQ @*
+composites, TLS composite sigalgs, or @*
+identical component routing. No @*
+stated use.
+@item A4
+  @tab Decide @srcref{https://github.com/baentsch/hybrid-provider/issues/246, #246} before @srcref{https://github.com/baentsch/hybrid-provider/issues/225, #225}
+  @tab SUPERSEDED @*
+(2026-12-13)
+  @tab @srcref{https://github.com/baentsch/hybrid-provider/pull/285, PR 285} (@srcref{https://github.com/baentsch/hybrid-provider/tree/5962c7b, 5962c7b}, merged @*
+2026-12-12) closed @srcref{https://github.com/baentsch/hybrid-provider/issues/225, #225} and removed @*
+the COMPOSITE_DEFAULT_* pins. The @*
+ordering claim is obsolete regardless @*
+of option.
+@item A5
+  @tab Cost argument weaker after @srcref{https://github.com/baentsch/hybrid-provider/issues/244, #244}
+  @tab WEAKENED
+  @tab Holds for provider code @*
+(duplication 20.9% to 5.35%). Not for @*
+tests/scripts/CI.
+@item A6
+  @tab oqs-provider removal precedent @*
+transfers
+  @tab WEAKENED
+  @tab R1 behind-draft: no. R2 @*
+not-understood: no today. R3 @*
+leaving-experimental: partly, @*
+standardized tier only. R4 design @*
+fit: pin removed by @srcref{https://github.com/baentsch/hybrid-provider/pull/285, PR 285}.
+@item A7
+  @tab Component/standards risk weighs @*
+against option 3
+  @tab WEAKENED, bounded
+  @tab SNOVA: 2 of 3 rows below target. @*
+CROSS: eliminated. KEM: paper-level @*
+C2PRI as in Chapter 10; joint @*
+QSF/BIKE with a raw P-curve half not @*
+stated; liboqs version match open. @*
+LAMPS 126 opposition falsified as @*
+support (PQ/PQ + LMS).
+@end multitable
+@end raggedright
+
+@file{FALSIFICATION.md} also records a net picture and a note to
+cite both baentsch comments in oqs-provider discussion 701 if the
+A6 precedent is used. Those notes are in the asset, not restated
+as new findings.
+
+@node Detail assets
+@section Detail assets
+
+Falsification detail (arguments A1--A7, research-question
+candidates, suggestion):
+
+@itemize
+@item
+@file{FALSIFICATION.md} --- ledger.
+
+@item
+@file{FALSIFY_A1_status.md} --- A1a, A1b, A1c (PR states and
+composite-provider license).
+
+@item
+@file{FALSIFY_A1share_A5.md} --- share after @srcref{https://github.com/baentsch/hybrid-provider/issues/244, #244}; cost surface.
+
+@item
+@file{FALSIFY_A2_A3.md} --- uniqueness and one-provider comparison.
+
+@item
+@file{FALSIFY_A4_A6.md} --- @srcref{https://github.com/baentsch/hybrid-provider/issues/225, issue 225} ordering (historical trail);
+oqs-provider removal reasons.
+
+@item
+@file{FALSIFY_A7.md} --- first SNOVA/CROSS/KEM pass.
+
+@item
+@file{FALSIFY_A7c_theorems.md} --- combiner-theorem notes before
+the full-text pass.
+
+@item
+@file{FALSIFY_A7_fulltext.md} --- full-text pass on @srcref{https://eprint.iacr.org/2026/237, ePrint 2026/237},
+Starfighters, and Best of Both; BIKE wording correction.
+
+@item
+@file{FALSIFY_RQ1_RQ5.md}, @file{FALSIFY_RQ2.md},
+@file{FALSIFY_RQ2_RQ5_fulltext.md}, @file{FALSIFY_RQ3_RQ4.md},
+@file{FALSIFY_Q2_ASSURANCE.md}, @file{FALSIFY_NEW_RQ.md} ---
+runnable-question candidates.
+
+@item
+@file{FALSIFY_SUGGESTION.md} --- split-by-tier suggestion attack.
+@end itemize
+
+Companion verification notes (not additional verdicts):
+
+@itemize
+@item
+@file{VERIFY_DRAFT_246.md}
+
+@item
+@file{VERIFY_ECOSYSTEM.md}
+
+@item
+@file{VERIFY_GROUNDS_FULLTEXT.md}
+
+@item
+@file{VERIFY_LIT_SECURITY.md}
+
+@item
+@file{VERIFY_REVERDICT_N1_N3.md}
+@end itemize
+
+Probe assets that support A1-share and A5 are indexed in
+@ref{Probe methods}.
+
+@node Open items recorded in the ledger
+@section Open items recorded in the ledger
+
+@file{FALSIFICATION.md} lists as unresolved there:
+
+@itemize
+@item
+liboqs variant match for FrodoKEM/HQC/BIKE versus the analysed
+specifications.
+
+@item
+oqs-provider @file{RELEASE.md}:218 versus README on ML-DSA hybrids
+at OpenSSL 3.5+ (side issue).
+
+@item
+HAWK withdrawal (round-3 page) --- recorded as irrelevant to the
+tier.
+@end itemize
+
+Those items are open because the ledger left them open. This
+appendix does not close them.

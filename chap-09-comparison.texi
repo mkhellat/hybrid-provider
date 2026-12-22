@@ -1,0 +1,178 @@
+@node Comparison need
+@chapter Findings: when comparison needs one provider
+
+@srcref{https://github.com/baentsch/hybrid-provider/issues/246, Issue 246}'s own example asks whether a comparison of LAMPS composites
+with concatenation hybrids needs both families in one OpenSSL
+provider. Size and certificate-format work does not. Three narrower
+comparisons do.
+
+@cindex comparison, one provider versus two
+@cindex concatenation hybrid
+@cindex LAMPS composite
+
+@menu
+* Two providers versus one::
+* What differs mathematically::
+* Bridge (Comparison)::
+@end menu
+
+@node Two providers versus one
+@section Two providers versus one
+
+Two providers loaded together in OpenSSL are enough for ML-DSA size
+and certificate comparisons. One side is oqs-provider, which ships
+concatenation hybrids such as @code{p256_mldsa44}. The other is
+composite-provider, or OpenSSL's own composites under @bibref{RFC10073}.
+oqs-provider @bibref{OQS-PR-855} itself describes running oqsprovider
+next to a separate hybrid provider.
+
+@cindex oqs-provider
+@cindex composite-provider
+@cindex per-component routing
+
+One provider is needed only for three things:
+
+@enumerate
+@item
+Composites whose post-quantum half is a research algorithm, not a
+NIST standard. That uniqueness claim, and its limits, are in
+@ref{Uniqueness}.
+
+@item
+Composite TLS handshakes that use private code points. Those code
+points exist for standardized ML-DSA composites only; the
+experimental rows have none. The other places that have listed
+composite TLS code points are older oqs-provider releases, a
+PKCS#11-provider fork (source only; not run for this report), and
+this provider. oqs-provider 0.9.0 still listed composite code
+points. Which release first dropped them was not checked.
+
+@item
+Comparisons that must hold the component implementation, or the
+routing, fixed. With two providers, the concatenation side uses
+liboqs's ML-DSA and the composite side uses OpenSSL's.
+Implementation differences can then distort timing. Per-component
+routing in this provider can remove that confound.
+@end enumerate
+
+@node What differs mathematically
+@section What differs mathematically
+
+@cindex signature combiner
+@cindex KEM combiner
+@cindex RFC 10024
+@cindex C2PRI
+
+The two families are not two encodings of one object. A test of one
+says little about the other, because the inputs that enter the
+accept rule (signatures) or the derived secret (KEMs) differ.
+
+@subheading Signatures
+
+A concatenation hybrid accepts when both component checks succeed:
+
+@example
+Accept  <=>  Verify_T(pk_T, sigma_T, m)
+             AND  Verify_PQ(pk_PQ, sigma_PQ, m)
+@end example
+
+The AND is a property of how the verifier is written. Each
+@code{Verify} is an ordinary single-algorithm check on the same
+message @code{m}.
+
+A LAMPS composite accepts when a single check succeeds:
+
+@example
+Accept  <=>  Verify_C(pk_C, sigma_C, M')
+@end example
+
+Here @code{pk_C} is one key, @code{sigma_C} is one signature, and
+@code{M'} is a joint, domain-separated message representative
+@bibref{RFC10073}. Both component checks happen inside @code{Verify_C}.
+
+@subheading KEMs
+
+@bibref{RFC10024} concatenates the shared secrets and stops there:
+
+@example
+ss = ss_PQ || ss_T
+@end example
+
+The TLS 1.3 key schedule binds the handshake transcript afterwards.
+At the bare encapsulate/decapsulate layer nothing else is bound.
+
+The LAMPS composite KEM derives
+
+@example
+ss = SHA3-256(ss_PQ || ss_T || ct_T || pk_T || Label)
+@end example
+
+as specified in @bibref{DRAFT-COMPOSITE-KEM-24}. The classical
+ciphertext and public key enter the hash; the post-quantum
+ciphertext does not. That omission is sound only if the
+post-quantum KEM is C2PRI. The games and the as-built gap are in
+@ref{Combiner math}.
+
+@subheading Studies on record
+
+The comparison studies found compare certificate formats. They do
+not compare provider architectures:
+
+@itemize
+@item
+@bibref{ARXIV-2511-00111} (composite versus Catalyst versus
+Chameleon; analytic; no OpenSSL or timing tools named);
+
+@item
+@bibref{EPRINT-2026-1416} (full text; ML-DSA only; corrupts
+one half within a single stack at a time);
+
+@item
+@bibref{ARXIV-2607-20800}.
+@end itemize
+
+A note on terms. Namirial's slides @bibref{NAMIRIAL-PQC-2025} swap the words.
+There ``composite'' is the OQS concatenation form and ``hybrid'' is
+the non-concatenation form. The ``very similar'' result in those
+slides is therefore not a LAMPS-composite-versus-concatenation
+result.
+
+@subheading Findings
+
+Two providers cover size and certificate comparisons. One provider
+is needed only for the three cases above.
+
+@subheading Not checked
+
+The two-provider setup was not run. Feasibility rests on
+documentation. Whether @code{p256_mldsa44} stays available on
+OpenSSL 3.5 and later
+(@code{openssl list -signature-algorithms -provider oqsprovider})
+was not checked. oqs-provider @file{RELEASE.md} line 218 and the
+README disagree. That disagreement is an open item.
+
+@subheading Takeaway
+
+One provider is needed for three specific kinds of comparison. No
+study found needed any of them.
+
+@node Bridge (Comparison)
+@section Bridge
+
+@strong{Established.} Two loaded providers suffice for ML-DSA size
+and certificate-format work. One provider is required only for
+research-PQ composites, composite TLS code points on the
+standardized ML-DSA rows, and comparisons that freeze the component
+implementation or the routing. Concatenation and LAMPS composites
+feed different inputs into the result, so a measurement of one
+family is not a measurement of the other.
+
+@strong{Not established.} A live two-provider experiment. The
+oqs-provider concatenation-hybrid listing on OpenSSL 3.5 and later.
+Any published study that actually needed the three one-provider
+cases.
+
+@strong{Next.} @ref{Experimental-tier risks}. Option 3 would keep
+only the experimental tier. The risks of that tier, and the
+paper-level versus as-built status of its KEM combiner, decide how
+much of the one-provider remainder is even safe to offer.

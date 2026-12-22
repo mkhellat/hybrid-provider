@@ -1,0 +1,43 @@
+/* Link styles for the HTML manual.  Included after makeinfo defaults
+   via --css-include, so these rules override browser link colours. */
+
+a:link, a:visited {
+  color: #0645ad;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+a:hover, a:focus {
+  color: #0b2e6b;
+  text-decoration-thickness: 2px;
+}
+a.copiable-link,
+a.copiable-link:link,
+a.copiable-link:visited,
+a.summary-letter-printindex,
+a.summary-letter-printindex:link,
+a.summary-letter-printindex:visited {
+  text-decoration: none;
+  color: inherit;
+}
+
+/* Multitable layout matching the PDF rules, header fill, and zebra. */
+table.multitable {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1em 0;
+}
+table.multitable th,
+table.multitable td {
+  border: 1px solid #333;
+  padding: 8px;
+  vertical-align: top;
+  text-align: left;
+}
+table.multitable th {
+  background: #e8eef7;
+  font-weight: bold;
+  text-align: left;
+}
+table.multitable tbody tr:nth-child(even) {
+  background: #f7f9fc;
+}

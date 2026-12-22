@@ -1,0 +1,128 @@
+@node Limits
+@chapter Limits
+
+The measurements and the literature pass leave some questions open,
+and they do not show some of what a product decision might want.
+The suggestion in @ref{Suggestion} inherits every item in this
+list.
+
+@cindex limits
+@cindex demand, absence of
+@cindex oqs-provider removal
+
+@menu
+* What this does not close::
+* What this does not show::
+* Bridge (Limits)::
+@end menu
+
+@node What this does not close
+@section What this does not close
+
+@itemize
+@item
+Whether the suggestion is right for the project. It rests on the
+evidence here; the maintainer decides.
+
+@item
+Whether anyone needs the seven research questions in
+@ref{Runnable questions} answered.
+
+@item
+Any of those seven questions. @ref{Runnable questions} is a
+prospectus, not results; the suggestion names question 5 as the
+first to run. @srcref{https://github.com/baentsch/hybrid-provider/pull/294, PR 294}'s reported agreement with the FrodoKEM draft's
+vectors is upstream's result @bibref{HYBRID-PR-294}; it has not been
+re-run here.
+
+@item
+A run of the ciphertext bit-flip test; only the code was read
+(@pxref{Experimental-tier risks}, @pxref{Combiner math}).
+
+@item
+Whether the BIKE version Best of Both analysed (v5.2) is the one
+liboqs ships. Together with the bit-flip run, that is what
+separates paper-level C2PRI coverage from confidence in the KEM
+rows as built.
+
+@item
+Whether any research user exists in channels not searched
+(@pxref{Demand}).
+
+@item
+The open items listed under ``What this does not show'' below.
+@end itemize
+
+@node What this does not show
+@section What this does not show
+
+@itemize
+@item
+No stated demand was found. That does not establish that none
+exists. Private channels, fork branches other than @code{main},
+liboqs, and downstream use were not searched.
+
+@item
+``Only hybrid-provider'' statements rest on capped GitHub code
+search. Go, Rust, JS and vendor products were only lightly probed.
+libpki is doubted to work with current liboqs. The PKCS#11 fork
+was not run, nor was the KEMRI script.
+
+@item
+The two-provider side-by-side setup was not run
+(@pxref{Comparison need}).
+
+@item
+The duplicate rates come from the PR author's lizard runs. Those
+runs were not repeated. The commit counts measure activity, not
+the extra cost of composites (@pxref{Alternatives and side matters}).
+
+@item
+The theorem statements in the full texts were read. The proofs
+were not checked independently (@pxref{Combiner math}).
+
+@item
+The oqs-provider reasons are quoted from a thread and a later
+recollection. They are not from the removal PR. Below, only
+whether each reason applies to hybrid-provider is stated:
+
+@itemize
+@item
+Reason ``behind the draft'': does not apply at @srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}}. The
+code tracks @bibref{RFC10073}, @bibref{RFC10082} and @srcref{https://datatracker.ietf.org/doc/html/draft-ietf-lamps-pq-composite-kem-24, composite-kem -24}, and a
+weekly workflow flags new spec revisions.
+
+@item
+Reason ``not understood'': does not apply today. The maintainer
+made recent fixes. The README notes a bus factor of one and an
+AI-assisted code base.
+
+@item
+Reason ``leaving the experimental phase'': applies partly, to the
+standardized tier only.
+
+@item
+Reason ``design fit'': composites follow the same EVP-composition
+design as the hybrids. Since @srcref{https://github.com/baentsch/hybrid-provider/pull/285, PR 285} closed @srcref{https://github.com/baentsch/hybrid-provider/issues/225, issue 225} and removed
+the fixed-default-provider pin, there is no longer any exception
+to that fit.
+@end itemize
+@end itemize
+
+These limits apply to the suggestion in the next chapter as well.
+
+@node Bridge (Limits)
+@section Bridge
+
+@strong{Established.} The list above: absence of stated demand is
+not proof of no demand; paper-level C2PRI is not as-built
+confidence; the seven questions are unanswered; option-4 targets
+and the two-provider setup were not exercised as replacements.
+
+@strong{Not established.} Anything that would convert the
+prospectus in @ref{Runnable questions} into experiment results, or
+that would close the liboqs version match and the bit-flip run.
+
+@strong{Next.} @ref{Suggestion}. The product verdict sits on the
+limits listed above. The research prospectus lives in
+@ref{Runnable questions} and @ref{Instruments and investigations}.

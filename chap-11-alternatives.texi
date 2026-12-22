@@ -1,0 +1,277 @@
+@node Alternatives and side matters
+@chapter Findings: alternatives and side matters
+
+Option 4 of @srcref{https://github.com/baentsch/hybrid-provider/issues/246, issue 246} would remove composites from this provider and
+point users at composite-provider or at OpenSSL's default provider.
+What those targets actually ship, and under what terms, is a
+product fact. The share of composite code after @srcref{https://github.com/baentsch/hybrid-provider/issues/244, issue 244}, the
+cost of carrying it, and the now-closed pinning question in issue
+@srcref{https://github.com/baentsch/hybrid-provider/issues/225, 225} are not part of the issue's question, but they bear on the
+decision.
+
+@cindex option 4
+@cindex composite-provider
+@cindex OpenSSL default provider
+@cindex issue 244
+@cindex issue 225
+
+@menu
+* Option 4 targets::
+* Side considerations::
+* Tracker hygiene::
+* Bridge (Alternatives)::
+@end menu
+
+@node Option 4 targets
+@section Option 4 targets
+
+@subheading CompositeCrypto/composite-provider
+
+@srcref{https://github.com/baentsch/hybrid-provider/issues/246, Issue 246} says GitHub detects no license file. A standard
+Apache-2.0 @file{LICENSE} is present, added in the sole commit
+@code{fd97c37} on 2025-11-01 @bibref{COMPOSITE-PROVIDER}. Both the
+repository metadata and the @code{/license} API return
+@code{apache-2.0}. Only the first 15 lines were compared to the
+canonical text. GitHub's own classifier agrees.
+
+Scope at the source level (@pxref{Uniqueness}): only ML-DSA-44/65/87
+plus RSA/EC composites, and ML-KEM. Its eleven
+@code{EVP_PKEY_CTX_new_from_name} calls pass no property query, so
+both halves follow OpenSSL's global default. It has no code that
+registers TLS signature algorithms or groups. It has a CMS KEMRI
+script (@file{scripts/gen_composite_cms_v3.sh}, 12 composite ML-KEM
+OIDs) @bibref{COMPOSITE-CMS-SCRIPT}.
+
+@subheading OpenSSL PRs 32886 and 34081
+
+Both PRs add ML-DSA composite signatures to the default provider
+@bibref{OPENSSL-PR-32886} @bibref{OPENSSL-PR-34081}. Neither adds composite KEMs.
+@srcref{https://github.com/openssl/openssl/pull/34081, PR 34081} states that it assigns no TLS code points. Its CMS work
+covers signatures @bibref{RFC10082}, not KEMRI. Both PRs were still open
+when this was measured.
+
+@subheading Findings
+
+composite-provider is licensed (Apache-2.0) and covers ML-DSA and
+ML-KEM composites. The OpenSSL PRs cover ML-DSA composite
+signatures only.
+
+@subheading Not checked
+
+Whether either is a sufficient replacement for a given user. The
+composite-provider script was not run.
+
+@subheading Takeaway
+
+composite-provider has an Apache-2.0 @file{LICENSE} (this corrects
+the issue) and is limited to ML-DSA and ML-KEM. The OpenSSL PRs
+cover ML-DSA signatures only: no composite KEMs and no TLS code
+points.
+
+@node Side considerations
+@section Side considerations
+
+@subheading Composite share of provider code after issue 244
+
+The issue's numbers (3,784 / 9,311 = 41%) reproduce exactly.
+Measured again at @srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}}, the share is lower: about a
+third. That still holds when the composite-only code that sits
+inside @code{hybrid_*} files is counted as well.
+
+Line counts skip comments and blank lines
+(@code{gcc -fpreprocessed -dD -E -P}), unless marked ``raw''. The
+scripts and their logs are release assets; @ref{Probe methods}
+points at them.
+
+Reproduce (needs @code{gcc} and a clone of the repository):
+
+@example
+probes/count_composite_loc.sh <repo> 21b89a6 e143b62
+probes/probe_buildflag.sh     <repo> 21b89a6
+probes/probe_buildflag.sh     <repo> e143b62
+probes/probe_attribution.sh   <repo> 21b89a6 e143b62
+@end example
+
+Observed (2026-12-10, gcc 16.2.1; @srcref{https://github.com/baentsch/hybrid-provider/tree/21b89a6, @code{21b89a6}} is main at the
+issue measurement, @srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}} is main 2026-12-09):
+
+@example
+21b89a6 prov_composite=3784 prov_all=9311
+test_composite=2330 test_all=19363
+e143b62 prov_composite=2666 prov_all=8225
+test_composite=2528 test_all=20553
+@end example
+
+@raggedright
+@multitable @columnfractions 0.50 0.25 0.25
+@headitem @strong{Measure}
+  @tab @strong{@srcref{https://github.com/baentsch/hybrid-provider/tree/21b89a6, @code{21b89a6}}}
+  @tab @strong{@srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}}}
+@item @code{composite_*} files only (floor)
+  @tab 3,784 / 9,311 = 40.6%
+  @tab 2,666 / 8,225 = 32.4%
+@item plus composite code guarded in @*
+@code{hybrid_*} (109 to 116 lines in @*
+@code{#ifdef HYBRID_COMPOSITE})
+  @tab 3,893 / 9,311 = 41.8%
+  @tab 2,782 / 8,225 = 33.8%
+@item Lines in @code{hybrid_*} mentioning @*
+``composite'' (cross-check)
+  @tab 104
+  @tab 111
+@item Non-composite provider lines
+  @tab 5,527
+  @tab 5,559
+@end multitable
+@end raggedright
+
+The share fell because the composite files shrank by 1,118 lines
+(@minus{}30%). The rest of the provider code barely changed
+(+32 lines). ``About a third'' holds under both ways of counting.
+
+Nothing about tests, scripts or CI follows from this count (see
+cost, below). The issue's test-side number (2,601) was not
+reproduced; this method gives 2,330, so that figure is not cited.
+The issue's ``~5,200 raw lines'' was not reproduced either. Raw
+@code{composite_*.@{c,h@}} is 4,968 at @srcref{https://github.com/baentsch/hybrid-provider/tree/21b89a6, @code{21b89a6}} and 3,640 at
+@srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}}. The figure depends on which files and which
+counting basis are used. Nothing is drawn from the difference. The
+raw output is in the release.
+
+Takeaway: the share is about a third after @srcref{https://github.com/baentsch/hybrid-provider/issues/244, issue 244}.
+
+@subheading Cost after issue 244
+
+Did @srcref{https://github.com/baentsch/hybrid-provider/issues/244, issue 244} reduce the cost of carrying composites? Reproduce with
+@code{probes/probe_attribution.sh <repo> @srcref{https://github.com/baentsch/hybrid-provider/tree/21b89a6, 21b89a6} @srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, e143b62}}. The raw
+output is in the release (@pxref{Probe methods}).
+
+Observed (2026-12-10). The duplicate rates come from the PR
+author's lizard runs. Those runs were not repeated here.
+
+@raggedright
+@multitable @columnfractions 0.46 0.27 0.27
+@headitem @strong{Measure}
+  @tab @strong{@srcref{https://github.com/baentsch/hybrid-provider/tree/21b89a6, @code{21b89a6}}}
+  @tab @strong{@srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}}}
+@item Provider duplication, composite @*
+hotspot @bibref{HYBRID-ISSUE-244} @bibref{HYBRID-PR-270}
+  @tab 20.9% (baseline of @srcref{https://github.com/baentsch/hybrid-provider/issues/244, issue 244})
+  @tab 5.35% on main; 1.25% with @*
+@srcref{https://github.com/baentsch/hybrid-provider/pull/270, PR 270} (open)
+@item @code{composite_*} test C lines
+  @tab 2,330
+  @tab 2,528 (CMS coverage added, @srcref{https://github.com/baentsch/hybrid-provider/pull/266, PR 266})
+@item Composite test share of all test C
+  @tab 12.0%
+  @tab 12.3% (counting guarded lines too: @*
+15.5% to 15.4%)
+@item Corpus/CMS interop scripts @*
+(@file{pqc_corpus_interop.py}, @*
+@file{pqc_corpus_common.py}, @*
+@file{pqc_kem_cms_interop.sh})
+  @tab 1,565 lines
+  @tab 1,565 (+1 line)
+@item @file{ci.yml} lines mentioning @*
+composite; @file{pqc-certs-interop.yml}
+  @tab 10; 138 lines, 9 mentions
+  @tab 10; identical
+@item Commits touching @code{composite_*}, @*
+last 90 days
+  @tab n/a
+  @tab 45 of 125 (36%); 40 of the 45 also @*
+touch @code{hybrid_*}
+@item @srcref{https://github.com/baentsch/hybrid-provider/issues/244, Issue 244} churn in @code{composite_*} @*
+files
+  @tab n/a
+  @tab 5,165 lines across 5 of 6 merged PRs, @*
+versus 342 in other C/H/CMake
+@end multitable
+@end raggedright
+
+For provider code and for duplication, the cost is lower after
+@srcref{https://github.com/baentsch/hybrid-provider/issues/244, issue 244}. For tests, interop scripts and CI it is unchanged or
+slightly larger.
+
+The commit counts are path-based and overlap. They measure
+activity, not the extra cost of composites. The repository history
+starts 2026-05-29, so ``12 months'' is about 6.5 months. The CI
+guard against duplication (@srcref{https://github.com/baentsch/hybrid-provider/issues/244, issue 244}, item 6) has not landed. No
+lizard/jscpd reference was found in @file{.github} or
+@file{CMakeLists.txt} at @srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}}. Nothing yet protects the
+lower duplication from growing back. @srcref{https://github.com/baentsch/hybrid-provider/issues/244, Issue 244} and @srcref{https://github.com/baentsch/hybrid-provider/pull/270, PR 270} are
+open.
+
+Takeaway: cost fell for provider code. It did not fall for the
+test and CI surface.
+
+@subheading Interaction with issue 225, closed by PR 285
+
+The question as measured at @srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}} was whether @srcref{https://github.com/baentsch/hybrid-provider/issues/246, issue 246}
+had to be decided before @bibref{HYBRID-ISSUE-225}. @srcref{https://github.com/baentsch/hybrid-provider/issues/225, Issue 225} was
+about composites pinning each half to a fixed default provider
+unless configured otherwise.
+
+@srcref{https://github.com/baentsch/hybrid-provider/issues/225, Issue 225} is now closed, by @srcref{https://github.com/baentsch/hybrid-provider/pull/285, PR 285} (merge @srcref{https://github.com/baentsch/hybrid-provider/tree/5962c7b, @code{5962c7b}},
+2026-12-12), which landed after this report's measurement at
+@srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}}. @srcref{https://github.com/baentsch/hybrid-provider/pull/285, PR 285} removed the @code{COMPOSITE_DEFAULT_*} pins.
+At @srcref{https://github.com/baentsch/hybrid-provider/tree/5962c7b, @code{5962c7b}} each half's provider is config-driven with no
+hardcoded default: @code{composite_comp_propq} returns the
+configured @code{alg<N>-propquery}, or NULL, in which case the half
+is served by whichever loaded provider serves it
+(@file{hybrid_prov.h}:1246--1250, @file{composite_keymgmt.c}:49--58).
+@bibref{HYBRID-PR-262} had earlier moved this logic without
+changing it; @srcref{https://github.com/baentsch/hybrid-provider/pull/285, PR 285} then removed the pin outright.
+
+Because there is no fixed default left to override, the ordering
+question between 246 and 225 is moot: the pin work is already done,
+whichever option 246 lands on. One item survives as a
+standardized-tier note carried by @srcref{https://github.com/baentsch/hybrid-provider/pull/285, PR 285} itself --- the
+seed-capable-component question for standardized PQ (whether a
+seedless ML-DSA path must fail cleanly) --- and it is independent
+of the 246 options.
+
+Takeaway: @srcref{https://github.com/baentsch/hybrid-provider/issues/225, issue 225} is closed by @srcref{https://github.com/baentsch/hybrid-provider/pull/285, PR 285}, so 246 no longer depends
+on any pinning decision, and the composite design now fits
+OpenSSL's default-provider model with no fixed-default exception
+left to explain.
+
+@node Tracker hygiene
+@section Tracker hygiene
+
+@srcref{https://github.com/baentsch/hybrid-provider/issues/246, Issue 246}'s survey table still says ``draft-23'' for composite-kem.
+The pin in @file{test/spec_pins.txt} at @srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}} is -24
+(bumped 2026-12-09). This is stated for the record only. (The
+earlier note that @srcref{https://github.com/baentsch/hybrid-provider/issues/225, issue 225}'s body named a file @bibref{HYBRID-PR-262} deleted is now moot: @srcref{https://github.com/baentsch/hybrid-provider/issues/225, issue 225} is closed, see
+above.)
+
+@cindex IETF 126 LAMPS
+@cindex FN-DSA
+@cindex LMS
+
+One more item, left out of @ref{Experimental-tier risks} because it
+answers no part of the issue's question. The IETF 126 LAMPS minutes
+@bibref{IETF126-LAMPS} section 6e record mostly negative feedback on a
+PQ/PQ FN-DSA + LMS composite (LMS state management, ``no clear use
+case''). The objects differ. That composite is PQ/PQ with stateful
+LMS, and the discussion was about adopting it in the working group.
+This tier is PQ/T on a private arc. It is not used as evidence
+about the tier.
+
+@node Bridge (Alternatives)
+@section Bridge
+
+@strong{Established.} composite-provider is Apache-2.0 and limited
+to ML-DSA and ML-KEM; it has a CMS KEMRI script and no TLS
+registration. The OpenSSL PRs cover ML-DSA composite signatures
+only. Composite provider share is about a third after @srcref{https://github.com/baentsch/hybrid-provider/issues/244, issue 244}.
+Duplication in provider code fell; tests, scripts and CI did not
+get cheaper. @srcref{https://github.com/baentsch/hybrid-provider/issues/225, Issue 225} is closed by @srcref{https://github.com/baentsch/hybrid-provider/pull/285, PR 285}.
+
+@strong{Not established.} Sufficiency of either option-4 target for
+a given user. A re-run of the author's lizard duplicate rates. A
+CI guard that would keep the lower duplication from growing back.
+
+@strong{Next.} @ref{Limits}. The suggestion in the following
+chapter is only as strong as what this report did not close and did
+not show.

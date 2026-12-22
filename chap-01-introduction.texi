@@ -1,0 +1,278 @@
+@node Introduction
+@chapter Introduction
+
+This report studies combiners that pair a post-quantum algorithm with a
+classical one under one application-facing key.  It records the
+constructions, the security claims each glue makes, foundational
+questions that remain open, and what the OpenSSL provider
+@code{hybrid-provider} lets a researcher measure.  Concatenation hybrids
+and LAMPS composites are two families of glue.  They are not the whole
+subject: later chapters also treat why a pair is built at all, the
+manner of joining, higher-order security, and open foundational items.
+
+@menu
+* What this report is::
+* Product prompt::
+* Snapshot::
+* Reading paths::
+* Document map::
+* Issue options::
+* Bridge (Introduction)::
+@end menu
+
+@node What this report is
+@section What this report is
+
+@cindex combiner
+@cindex hybrid-provider
+@cindex technical report
+
+The object of study is a @dfn{combiner}: a construction that takes two
+candidate algorithms for one primitive and produces one scheme.  In this
+setting the candidates are a post-quantum (PQ) algorithm and a
+traditional (classical, T) algorithm.  The application sees one key and
+one operation.  The two halves still run as ordinary public-key
+algorithms.  The glue decides how their outputs are joined, what is
+bound, and when the combined scheme accepts.
+
+Two glue families appear throughout.  A @dfn{concatenation hybrid} places
+the two algorithms side by side and joins outputs simply, usually with
+an outer protocol KDF.  A @dfn{LAMPS composite} presents one key and one
+operation; the combiner binds more than the raw secrets, and accept
+requires both halves.  @ref{Terms and constructions} fixes the words,
+the comparison table, and the sets and functions used later.
+
+The report is a technical report, not a protocol specification and not a
+tracker comment.  Measured software claims refer to pinned revisions
+named below.  Foundational claims rest on definitions, theorems, and
+published analyses cited in the reference lists.  Runnable questions
+are a prospectus: they name what this provider can measure.  They are
+not experiment results.
+
+Three kinds of reader are expected.  A maintainer needs the product
+question, the findings, the limits, and the suggestion.  An engineer or
+standards reader needs the constructions, the background on why a pair
+is built, what LAMPS adds, uniqueness, comparison, and the suggestion.
+A research reader needs the constructions, the foundational grounds, the
+instruments, the runnable questions, Appendix@tie{}A, and the open items
+in Chapter@tie{}5.  @ref{Reading paths} states those paths.
+
+@node Product prompt
+@section Product prompt
+
+@cindex issue 246
+@cindex product prompt
+
+Upstream @code{baentsch/hybrid-provider} @bibref{HYBRID-ISSUE-246} is the product prompt for one part of this report.  The issue
+asks whether research benefits from keeping the composite family in
+@code{hybrid-provider}, or whether implementations the issue itself
+lists would serve research just as well.  Those listed implementations
+are OpenSSL's default provider, through two open pull requests, and
+CompositeCrypto/@/composite-provider.
+
+That question is not the identity of the report.  The title names
+post-quantum and classical combiners in @code{hybrid-provider}.  Issue
+@srcref{https://github.com/baentsch/hybrid-provider/issues/246, 246} is introduced here so that later findings chapters can answer a
+keep-or-drop decision without collapsing the foundational chapters into
+that decision.  Concatenation hybrids already ship in the provider and
+are not the subject of the issue.  Shared grounds for pairing, the
+combiner test, independence of failures, and migration reasons apply to
+whatever glue joins the two algorithms.  Those grounds occupy
+Chapters@tie{}3 and@tie{}4.  Instruments, investigations, and runnable
+questions occupy Chapters@tie{}5 and@tie{}6.
+
+The issue lists four options.  They are restated in @ref{Issue options}
+and defined again in the glossary of Chapter@tie{}2.  The suggestion in
+Chapter@tie{}13 addresses those options.  Research prospectus material
+stays in Chapters@tie{}5 and@tie{}6 and is cited from the suggestion
+only by cross-reference.
+
+@node Snapshot
+@section Snapshot
+
+@cindex snapshot
+@cindex e143b62
+@cindex d636bc9
+
+Measured figures and file-and-line citations in this report refer to
+@code{hybrid-provider} commit @bibref{HYBRID-e143b62} unless a
+Normative Reference says otherwise.  That revision is dated 2026-12-09
+and is earlier than the default-provider-pin change later closed by
+@srcref{https://github.com/baentsch/hybrid-provider/pull/285, pull request@tie{}285}.
+
+Statements about per-half routing after that pin removal refer to
+@bibref{HYBRID-5962c7b} (@srcref{https://github.com/baentsch/hybrid-provider/pull/285, pull request@tie{}285}, 2026-12-12).
+
+Statements about the @srcref{https://datatracker.ietf.org/doc/draft-song-lamps-pq-composite-frodokem/, draft-song FrodoKEM} prototype rows refer to
+@bibref{HYBRID-d636bc9} (@srcref{https://github.com/baentsch/hybrid-provider/pull/294, pull request@tie{}294}, 2026-12-13).
+That revision serves the eight @srcref{https://datatracker.ietf.org/doc/draft-song-lamps-pq-composite-frodokem/, draft-song FrodoKEM} combinations under
+prototype OIDs @code{1.3.6.1.4.1.22554.5.12.1} through
+@code{.8} in a prototype tier.  Those rows were not re-measured with the
+@srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}} probes.  Nothing in this snapshot note re-runs a probe
+or revises a measured figure.
+
+@node Reading paths
+@section Reading paths
+
+@cindex reading paths
+@cindex maintainer path
+@cindex engineer path
+@cindex research path
+
+Three paths cover the expected uses.  Each path starts from this
+chapter.  Chapter@tie{}2 is required in full for the engineer and
+research paths, and as a skim for the maintainer path.
+
+@table @asis
+@item Maintainer, about fifteen minutes
+Read this chapter, then Chapters@tie{}7 through@tie{}13.  Skim
+Chapter@tie{}2 for the hybrid-versus-composite table and the glossary.
+The path answers what only this provider serves, what demand is on
+record, when a comparison needs one provider, what risks the
+experimental tier carries, what option@tie{}4 points users to, what the
+report does not close, and the suggestion.
+
+@item Engineer or standards reader
+Read Chapters@tie{}1 through@tie{}4, then Chapters@tie{}7, 9, and@tie{}13.
+The path covers constructions, why a pair is built, what LAMPS adds
+beyond concatenation, uniqueness among OpenSSL providers, when a
+side-by-side comparison needs one provider, and the suggestion.
+
+@item Research reader
+Read Chapters@tie{}1 through@tie{}6, Appendix@tie{}A, and the open items
+in Chapter@tie{}5.  The path covers constructions, shared and
+composite grounds, instruments, investigations (including manner of
+joining, higher-order security, and open foundational questions), the
+seven runnable questions, and the combiner mathematics for IND-CCA,
+C2PRI, and binding.
+@end table
+
+@node Document map
+@section Document map
+
+@cindex document map
+@cindex foundational dimension
+@cindex measurement dimension
+
+The table lists every chapter and appendix.  Foundational chapters are
+included: they are part of the report, not background that the product
+question may omit.  Two dimensions run through the later chapters.
+@dfn{Measurement} is a check this provider can run.  @dfn{Foundational}
+is a definition, a theorem, a cryptanalytic statement, or a quantum
+model.  The seven runnable questions stay on the measurement dimension.
+They do not replace the foundational items.
+
+@raggedright
+@multitable @columnfractions 0.38 0.62
+@headitem @strong{Chapter} @tab @strong{What it decides}
+@item 1. Introduction
+@* @{@emph{both}@}
+@tab Scope, product prompt, snapshot, reading paths, issue options
+@item 2. Terms and constructions
+@* @{@emph{foundational (definitions)}@}
+@tab Hybrid versus composite; ambient sets; component and composite
+functions; glossary
+@item 3. Why combine
+@* @{@emph{foundational}@}
+@tab Shared hedge; H1 combiner test; H2 independence; H3 migration;
+concatenation as the glue already in the provider
+@item 4. What LAMPS adds
+@* @{@emph{foundational}@}
+@tab C1 remaining half; C2 remaining KEM; C3 same pair; C4
+one PKI slot; how the grounds fit and what argues against
+them
+@item 5. Instruments and investigations
+@* @{@emph{both}@}
+@tab Proofs, tests, and gaps; one algorithm; joining; higher-order
+security; manner of joining; open @w{foundational} questions
+@item 6. Runnable questions
+@* @{@emph{measurement}@}
+@tab Seven questions this provider can run; how the first five were
+found; candidates that did not hold
+@item 7. Uniqueness
+@* @{@emph{measurement}@}
+@tab Which composite capabilities remain unique among OpenSSL providers
+@item 8. Demand
+@* @{@emph{measurement}@}
+@tab Whether a use of those capabilities is on record
+@item 9. Comparison need
+@* @{@emph{measurement}@}
+@tab When a side-by-side comparison of composite and concatenation
+needs one provider
+@item 10. Experimental-tier risks
+@* @{@emph{both}@}
+@tab Bounded risks of the experimental composite rows
+@item 11. Alternatives and side matters
+@* @{@emph{measurement}@}
+@tab What option@tie{}4 points users to; side considerations; tracker
+hygiene
+@item 12. Limits
+@* @{@emph{both}@}
+@tab What this report does not close and does not show
+@item 13. Suggestion
+@* @{@emph{measurement (product)}@}
+@tab Product verdict on the four options; research prospectus only by
+cross-reference to Chapters@tie{}5 and@tie{}6
+@item A. Combiner math
+@* @{@emph{foundational}@}
+@tab IND-CCA, C2PRI, and binding
+@item B. Probe methods
+@* @{@emph{measurement}@}
+@tab Probe methods; logs live as release assets
+@item C. Falsification index
+@* @{@emph{both}@}
+@tab Index of falsification assets
+@end multitable
+@end raggedright
+
+@node Issue options
+@section Issue options
+
+@cindex option 1
+@cindex option 2
+@cindex option 3
+@cindex option 4
+
+@bibref{HYBRID-ISSUE-246} states four product options for the composite
+family.  Later findings chapters record facts for and against each
+option.  Chapter@tie{}13 states the suggestion.  The options are:
+
+@enumerate
+@item
+Keep composites as they are.
+@item
+Keep them, but off by default.
+@item
+Keep only the experimental tier.
+@item
+Remove composites and point users to OpenSSL's default provider or to
+composite-provider.
+@end enumerate
+
+The glossary in @ref{Glossary} repeats these options and defines the
+experimental, prototype, and standardized tiers, per-component provider
+routing, TLS sigalg, CMS KEMRI, and the measurement versus foundational
+split.
+
+@node Bridge (Introduction)
+@section Bridge
+
+@table @asis
+@item Established
+The report studies post-quantum and classical combiners in
+@code{hybrid-provider}.  @srcref{https://github.com/baentsch/hybrid-provider/issues/246, Issue@tie{}246} is the product prompt, not the
+identity of the report.  Measured claims use snapshot pins
+@srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}}, @srcref{https://github.com/baentsch/hybrid-provider/tree/5962c7b, @code{5962c7b}}, and @srcref{https://github.com/baentsch/hybrid-provider/tree/d636bc9, @code{d636bc9}}.  Three reading paths and a map of
+all chapters, including the foundational chapters, are fixed.  The four
+issue options are named.
+
+@item Not established
+No construction has been defined yet.  No ground for pairing, no LAMPS
+addition, no uniqueness claim, and no suggestion has been argued.
+Those belong to later chapters.
+
+@item Next
+@ref{Terms and constructions} fixes the comparison table, the formal
+ingredients, and the glossary, so that later chapters can cite one set
+of words and one set of functions.
+@end table

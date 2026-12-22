@@ -1,0 +1,219 @@
+@node Experimental-tier risks
+@chapter Findings: experimental-tier risks
+
+The experimental tier is thirteen signature rows and nine KEM rows
+(@file{README.md}:70 at @srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}}). The question is which
+risks come with those rows from their post-quantum components and
+from the standards they sit under. The question matters most for
+option 3, which would keep only this tier.
+
+@cindex experimental tier
+@cindex SNOVA
+@cindex CROSS
+@cindex C2PRI
+@cindex paper-level coverage
+
+The risks sit in individual rows. No defect found covers the whole
+tier as a labelled, non-normative research surface.
+
+@menu
+* Signature-row risks::
+* KEM combiner status::
+* Bridge (Risks)::
+@end menu
+
+@node Signature-row risks
+@section Signature-row risks
+
+@subheading SNOVA rows
+
+The tier has three SNOVA rows (@file{composite_sig_prov.h}:210--218):
+(24,5,4), (24,5,5) and (29,6,5), all with @math{q = 16}. They are
+liboqs round-2 sets: (24,5,4) at level 1, (24,5,5) at level 3, and
+(29,6,5) at level 5.
+
+@bibref{EPRINT-2026-237} breaks 6 of the 11 second-round
+SNOVA parameter sets. An earlier version of that attack was
+presented at NIST in 2025 @bibref{NIST-SNOVA-2025}. Table 1 of @srcref{https://eprint.iacr.org/2026/237, 2026/237}
+(p.@: 28) gives the previous best attack and the new attack, in
+bits, and whether the new attack falls below the security target.
+The three rows this provider ships:
+
+@raggedright
+@multitable @columnfractions 0.28 0.24 0.28 0.20
+@headitem @strong{SNOVA row}
+  @tab @strong{previous best (bits)}
+  @tab @strong{@srcref{https://eprint.iacr.org/2026/237, 2026/237} attack (bits)}
+  @tab @strong{below target?}
+@item (24,5,4), L1
+  @tab 180
+  @tab 155
+  @tab no
+@item (24,5,5), L3
+  @tab 257
+  @tab 155
+  @tab yes
+@item (29,6,5), L5
+  @tab 310
+  @tab 181
+  @tab yes
+@end multitable
+@end raggedright
+
+All three lose security; two fall below target. @bibref{EPRINT-2026-2181} reports seven of eleven round-2 sets below claim
+(not itemised there). @bibref{NISTIR-8610} says the attack
+``broke most of SNOVA's proposed parameter sets''.
+
+@subheading CROSS row
+
+The tier has one CROSS row (@file{composite_sig_prov.h}:200--203,
+CROSS-RSDP-128-balanced). @bibref{NISTIR-8610} (PDF,
+section 3.1) records that CROSS has been eliminated from moving to
+the third round, citing performance and a round-2 attack. liboqs
+still lists CROSS as actively maintained, Tier 3 @bibref{LIBOQS-CROSS}.
+
+@node KEM combiner status
+@section KEM combiner status
+
+@cindex SHA3-256 combiner
+@cindex Starfighters
+@cindex Best of Both KEMs
+@cindex QSF
+
+The experimental Frodo, BIKE and HQC rows use the LAMPS ML-KEM
+composite combiner unchanged (@file{composite_kem.c}:9--10, 68--97;
+updates in order at lines 84--90):
+
+@example
+ss = SHA3-256( mlkemSS || tradSS || tradCT || tradPK || Label )
+@end example
+
+The post-quantum ciphertext is not an input. In the code, the
+post-quantum half's variable is still called @code{mlkemSS}.
+
+@subheading Why leaving out the post-quantum ciphertext needs a premise
+
+The classical half (ECDH) does not tie its shared secret to its own
+ciphertext and public key, so the combiner hashes @code{ct_T} and
+@code{pk_T} in. Leaving @code{ct_PQ} out is safe only if the
+post-quantum KEM already makes it impossible to find a second
+ciphertext that gives the same shared secret. That property is
+C2PRI (ciphertext second-preimage resistance). Starfighters
+@bibref{EPRINT-2025-1397} and Best of Both KEMs @bibref{EPRINT-2025-1444} analyse
+it for these KEMs. The games, the QSF theorem, and the binding
+claims are in @ref{Combiner math}.
+
+@subheading What the standard says
+
+@bibref{DRAFT-COMPOSITE-KEM-24} section 9.2.4 says the construction
+``SHOULD NOT be applied to any other combination of ciphers without
+performing the appropriate security analysis''. Section 9.2.2 says
+the construction ``cannot be assumed to be secure when used with
+other KEMs not covered by the above analysis''.
+
+@subheading What hybrid-provider's documentation says
+
+The tier is documented as experimental, non-normative, on a private
+OID arc, and not for production (@file{README.md}:8, 241;
+@file{STANDARDS.md}:431--436, 469). The section 9.2.4 warning was
+not found in the documentation searched. Not every line of
+@file{STANDARDS.md} or @file{SECURITY.md} was read.
+
+@subheading What the C2PRI papers cover, from the full texts
+
+Starfighters @bibref{EPRINT-2025-1397} analyses the same combiner shape and
+field order. It uses NIST P-256/384/521 ECDH as the classical half
+under the Strong Diffie--Hellman assumption (Remark 13). It proves
+C2PRI for FrodoKEM (Theorem 25, Proposition 28) and for HQC
+(Proposition 28 via Theorem 24), in the random-oracle model.
+
+Best of Both KEMs @bibref{EPRINT-2025-1444} proves C2PRI for BIKE
+(Theorems 10 and 11, section 5.3). Using that bound inside the
+QSF/LAMPS theorem with a raw P-curve half is an inference neither
+paper states. Best of Both's own combiner needs its second KEM to
+be IND-CCA, and raw ECDH is not an IND-CCA KEM. That joint theorem
+stays open; @ref{Combiner math} records it, and so does
+@ref{Instruments and investigations}.
+
+@raggedright
+@multitable @columnfractions 0.22 0.28 0.50
+@headitem @strong{Family}
+  @tab @strong{Source}
+  @tab @strong{Covered?}
+@item FrodoKEM 640/976/1344-AES
+  @tab Starfighters Thm 25, Prop 28, Rem 13
+  @tab yes, paper level
+@item HQC 1/3/5
+  @tab Starfighters Prop 28 (Thm 24), Rem 13
+  @tab paper level for the analysed transform; @*
+open for liboqs HQC v5.1.0
+@item BIKE L1/L3/L5
+  @tab Best of Both Thms 10--11, section 5.3
+  @tab C2PRI paper level; joint QSF theorem open
+@end multitable
+@end raggedright
+
+The papers analysed earlier HQC and BIKE versions than liboqs
+ships (HQC v5.1.0 in liboqs). The liboqs code and the current
+specifications @bibref{HQC-SPEC-5.1} @bibref{BIKE-SPEC-5.2} were therefore read.
+All three bind the ciphertext byte for byte. HQC decapsulation
+re-encrypts and compares @code{u}, @code{v} and the salt as raw
+bytes, padding included, and on any mismatch returns the rejection
+key @code{J(H(ek), sigma, c)} @bibref{LIBOQS-HQC-MAIN}. BIKE and FrodoKEM
+hash the whole ciphertext into the shared secret. Flipping a
+ciphertext bit cannot give the same shared secret under that
+reading. The code was read; a bit-flip test was not run.
+
+Paper-level coverage is not confidence in the rows as built. The
+HQC and BIKE version match with liboqs, and a ciphertext bit-flip
+run, remain open.
+
+@subheading Findings
+
+The risks sit in individual rows. Two of the three SNOVA rows are
+below target (L3 and L5). One CROSS row was eliminated by NIST.
+For the KEM combiner, FrodoKEM is covered at paper level. HQC has
+a paper-level C2PRI bound in Starfighters for the salted transform
+it analyses, and a later combiner-binding paper @bibref{EPRINT-2025-1416} reads the KSW
+attack as also hitting C2PRI; which reading applies to liboqs HQC
+v5.1.0 is open. Best of Both proves BIKE is C2PRI; the joint QSF
+theorem with a raw P-curve half is not stated by either paper.
+hybrid-provider's documentation does not cite that analysis.
+
+@subheading Not found
+
+No flaw found makes the tier unsound for what it claims to be: a
+labelled, non-normative research tier. Nothing found shows it is
+sound for more than that. If a post-quantum half breaks, the
+composite rests on its classical half alone, which protects against
+classical attackers but not quantum ones. @file{STANDARDS.md}
+already sets the conservative claim for experimental combinations
+(``security = weakest component'').
+
+@subheading Takeaway
+
+The open items are curation, citation, and two checks on the KEM
+rows (version match, bit-flip run). No defect found covers the
+whole tier.
+
+@node Bridge (Risks)
+@section Bridge
+
+@strong{Established.} SNOVA L3 and L5 are below the @srcref{https://eprint.iacr.org/2026/237, 2026/237}
+target; SNOVA L1 is improved but not marked below target. CROSS is
+eliminated from NIST's third round. The experimental KEM rows use
+the LAMPS combiner with the post-quantum ciphertext omitted.
+FrodoKEM C2PRI is covered at paper level; HQC C2PRI is covered at
+paper level for the salted transform Starfighters analyses, with an
+open reading against later work; BIKE C2PRI is covered at paper
+level by Best of Both. The joint QSF theorem that would plug the
+BIKE bound into a raw P-curve half is not stated by either paper.
+
+@strong{Not established.} Soundness of the rows as built (liboqs
+version match; ciphertext bit-flip run). A defect of the
+experimental tier as a whole. Citation of the combiner analysis in
+the provider's own documentation.
+
+@strong{Next.} @ref{Alternatives and side matters}. Option 4 would
+send users elsewhere; the cost of carrying this code, and the
+status of @srcref{https://github.com/baentsch/hybrid-provider/issues/225, issue 225}, sit next to that choice.

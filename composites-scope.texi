@@ -1,0 +1,181 @@
+\input texinfo
+@c %**start of header
+@setfilename composites-scope.info
+@settitle Post-Quantum and Classical Combiners in hybrid-provider
+@documentencoding UTF-8
+@documentlanguage en
+@c %**end of header
+
+@c PDF/DVI: plain TeX lacks LaTeX math alphabets used in this manual.
+@c @tex is a group, so definitions must be global.
+@tex
+\globaldefs=1
+\input amssym.tex
+\let\mathbb=\Bbb
+\def\mathcal#1{{\cal #1}}
+\def\mathrm#1{{\rm #1}}
+\def\mathit#1{{\it #1}}
+\def\mathsf#1{{\sf #1}}
+\def\mathbf#1{{\bf #1}}
+\def\text#1{\hbox{#1}}
+\def\lvert{\vert}
+\def\rvert{\vert}
+\def\land{\wedge}
+\globaldefs=0
+@end tex
+
+@c PDF/DVI: link colours and multitable rules.  makeinfo ignores @tex,
+@c so Info and HTML stay free of these macros.
+@tex
+\input pdfstyle.tex
+@end tex
+
+@copying
+Post-Quantum and Classical Combiners in hybrid-provider.
+
+Copyright @copyright{} 2026 Mohammadreza Khellat.
+
+This manual is a technical report on combiners that pair a
+post-quantum algorithm with a classical one: constructions, security
+claims, foundational open questions, and evidence from
+baentsch/hybrid-provider. It is not a protocol specification. Measured
+software claims refer to pinned revisions cited in the Normative
+References.
+
+Permission is granted to copy, distribute, and/or modify this
+document under the terms chosen for the accompanying release
+(record the license on first publish).
+@end copying
+
+@titlepage
+@title Post-Quantum and Classical Combiners in hybrid-provider
+@subtitle Concatenation hybrids, LAMPS composites, and provider evidence
+@author Mohammadreza Khellat
+@end titlepage
+
+@shortcontents
+@contents
+
+@c Named source mentions href to the external document or tree.
+@c @bibref{KEY} remains the internal bibliography hop.
+@macro srcref {url, text}
+@uref{\url\, \text\}
+@end macro
+
+@c ---------------------------------------------------------------------------
+@node Top
+@top Post-Quantum and Classical Combiners in hybrid-provider
+
+This manual is a technical report on combiners that pair a
+post-quantum algorithm with a classical one. It covers constructions
+(concatenation hybrids and LAMPS composites), the security claims each
+glue makes, foundational open questions, and what @code{hybrid-provider}
+lets a researcher measure. Upstream @srcref{https://github.com/baentsch/hybrid-provider/issues/246, issue 246} is the product prompt
+for one chapter of this report; it is introduced in Chapter 1, not in
+the title.
+
+@menu
+* Copying::
+* Abstract::
+* Introduction::
+* Terms and constructions::
+* Why combine::                         Background: why combine at all.
+* What LAMPS adds::                     Background: what LAMPS adds.
+* Instruments and investigations::      Method: instruments and investigations.
+* Runnable questions::                  Method: runnable questions.
+* Uniqueness::                          Findings: uniqueness among OpenSSL providers.
+* Demand::                              Findings: demand on record.
+* Comparison need::                     Findings: when comparison needs one provider.
+* Experimental-tier risks::             Findings: experimental-tier risks.
+* Alternatives and side matters::       Findings: alternatives and side matters.
+* Limits::
+* Suggestion::
+* Combiner math::
+* Probe methods::
+* Falsification index::
+* Normative References::
+* Informative References::
+* Concept Index::
+@end menu
+
+@c ---------------------------------------------------------------------------
+@node Copying
+@unnumbered Copying
+@insertcopying
+
+@c ---------------------------------------------------------------------------
+@node Abstract
+@unnumbered Abstract
+
+This report studies combiners that pair a post-quantum algorithm with a
+classical one in the OpenSSL provider @code{hybrid-provider}.  It
+defines concatenation hybrids and LAMPS composites, records the
+security claims each glue makes, and treats foundational questions
+(why pair, combiner soundness, independence of failures, migration,
+what LAMPS adds, manner of joining, higher-order security) beside
+measurements the provider can run.
+
+The method reads the provider at pinned revisions, the relevant
+standards, and the literature, then filters candidate research
+questions in two rounds: a question remains only when it is still
+open, needs an experiment, and needs this provider.  Measured figures
+refer to @srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}}; @srcref{https://datatracker.ietf.org/doc/draft-song-lamps-pq-composite-frodokem/, draft-song FrodoKEM} prototype rows refer to
+@srcref{https://github.com/baentsch/hybrid-provider/tree/d636bc9, @code{d636bc9}}.
+
+Among OpenSSL providers, only @code{hybrid-provider} offers research
+post-quantum composites, the same research pair under both
+concatenation and LAMPS, and a separate provider choice for each
+half.  The public tracker shows no stated use of these capabilities
+and no request for them.  Two experimental-tier risks stand out.
+Two of the three SNOVA rows use parameter sets whose published
+attacks fall below the security target.  The experimental KEM rows
+reuse the LAMPS combiner, whose analysis assumes ciphertext
+second-preimage resistance (C2PRI) of the post-quantum half; that
+assumption is not established for every row this provider ships.
+The suggestion is to keep both the standardized tier and the
+experimental tier, with conditions.  Keeping the experimental tier
+still waits on one experiment: an independent re-run of question 5,
+the @srcref{https://datatracker.ietf.org/doc/draft-song-lamps-pq-composite-frodokem/, draft-song FrodoKEM} comparison.
+
+Upstream @code{baentsch/hybrid-provider} @srcref{https://github.com/baentsch/hybrid-provider/issues/246, issue@tie{}246} is the product
+prompt for the keep-or-drop question.  It is not the identity of the
+report.  The seven runnable questions are a prospectus, not experiment
+results.  Limits on search coverage, probes that were not re-run,
+and proofs that were not independently checked are stated in
+Chapter@tie{}12.
+
+@c Body citations.  @cite is already the bibliography-title command, and
+@c @ifinfo cannot sit inside an inline macro, so this name is @bibref.
+@c Info needs @ref for a real *note jump; HTML and TeX use @link so the
+@c printed form stays the bracketed key with no page number.
+@macro bibref {key}
+@inlinefmt{info, @ref{\key\, [\key\]}}@inlinefmt{html, @link{\key\, [\key\]}}@inlinefmt{tex, @link{\key\, [\key\]}}
+@end macro
+
+@c ---------------------------------------------------------------------------
+@include chap-01-introduction.texi
+@include chap-02-terms.texi
+@include chap-03-why-combine.texi
+@include chap-04-lamps-adds.texi
+@include chap-05-instruments.texi
+@include chap-06-questions.texi
+@include chap-07-uniqueness.texi
+@include chap-08-demand.texi
+@include chap-09-comparison.texi
+@include chap-10-risks.texi
+@include chap-11-alternatives.texi
+@include chap-12-limits.texi
+@include chap-13-suggestion.texi
+@include apx-a-math.texi
+@include apx-b-probes.texi
+@include apx-c-falsification.texi
+@include refs-normative.texi
+@include refs-informative.texi
+
+@c ---------------------------------------------------------------------------
+@node Concept Index
+@unnumbered Concept Index
+
+@printindex cp
+
+@bye

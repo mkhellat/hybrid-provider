@@ -1,0 +1,595 @@
+@node Combiner math
+@appendix Combiner math: IND-CCA, C2PRI, and binding
+
+The definitions are those of the Starfighters paper
+@bibref{EPRINT-2025-1397} (Definitions 7 and 8, Figures 2 and 3). The
+explanations are this report's. No proof was re-derived. Paper-level
+coverage is not confidence in the rows as built. Joint theorems that
+neither paper states stay open.
+
+@cindex IND-CCA
+@cindex C2PRI
+@cindex binding
+@cindex QSF
+@cindex Strong Diffie-Hellman
+
+@menu
+* IND-CCA and related games::
+* C2PRI::
+* Combiner in hybrid-provider::
+* Binding notes::
+* Binding of the composite combiner::
+* Binding of the PQ KEMs::
+* Limits of the paper arguments::
+@end menu
+
+@node IND-CCA and related games
+@section IND-CCA and related games
+
+@subheading KEM
+
+A key encapsulation mechanism lets a sender and a receiver agree on
+a shared secret key. It is three algorithms:
+
+@itemize
+@item
+@math{(pk, sk) \leftarrow \mathsf{KeyGen}()}: the receiver makes
+a key pair. @math{pk} is the public key, published so anyone can
+send to the receiver. @math{sk} is the secret key (also called the
+private key), which the receiver keeps.
+
+@item
+@math{(k, c) \leftarrow \mathsf{Encap}(pk)}: the sender, using
+only @math{pk}, produces a fresh shared key @math{k} and a
+ciphertext @math{c} that carries it, and sends @math{c}.
+
+@item
+@math{k \leftarrow \mathsf{Decap}(sk, c)}: the receiver uses
+@math{sk} to recover @math{k} from @math{c}. Now both hold the same
+@math{k}.
+@end itemize
+
+Correctness: @math{\mathsf{Decap}(sk, c) = k} for honestly
+generated @math{(k, c)}, except with tiny probability.
+
+@subheading How security is defined: games
+
+In provable security, a security property is defined as a game
+between two players. The challenger runs the pseudocode below and
+holds the secrets. The attacker @math{A} can be any efficient
+algorithm. The pseudocode is the rules of the game. A scheme has
+the property if no efficient attacker can win the game noticeably
+more often than by guessing.
+
+@subheading IND-CCA (indistinguishability under chosen-ciphertext attack)
+
+The attacker's objective is to tell whether the key it was handed
+is the real one or a random one.
+
+@example
+Game IND-CCA(A, b):                 Oracle ODecap(c):
+  (pk, sk)  <- KeyGen()               if c = c*: return bot
+  (k*, c*)  <- Encap(pk)              return Decap(sk, c)
+  if b = 1: k* <- random key
+  b' <- A^ODecap(pk, c*, k*)
+  return b'
+@end example
+
+@raggedright
+@multitable @columnfractions 0.32 0.68
+@headitem @strong{Line}
+  @tab @strong{Meaning}
+@item @code{Game IND-CCA(A, b)}
+  @tab The game is played against attacker @code{A}. @*
+The challenger holds a hidden bit @code{b}, 0 or 1.
+@item @code{(pk, sk) <- KeyGen()}
+  @tab The challenger makes a key pair. The attacker @*
+gets only @code{pk}.
+@item @code{(k*, c*) <- Encap(pk)}
+  @tab The challenger encapsulates a real key @code{k*} @*
+in the challenge ciphertext @code{c*}.
+@item @code{if b = 1: k* <- random key}
+  @tab If @code{b = 1}, the real key is replaced by a @*
+random one.
+@item @code{b' <- A^ODecap(pk, c*, k*)}
+  @tab The attacker runs on @code{pk}, @code{c*} and @*
+@code{k*}. The superscript means it may also call @*
+the oracle @code{ODecap} as often as it likes. It @*
+ends by outputting a guess @code{b'}.
+@item @code{return b'}
+  @tab The game outputs the attacker's guess.
+@item @code{Oracle ODecap(c)}
+  @tab Decapsulates any ciphertext the attacker sends, @*
+except @code{c*} itself; otherwise winning would @*
+be trivial.
+@end multitable
+@end raggedright
+
+A shared key should look random; if an attacker can tell the real
+key from a random one, the key leaks something. The oracle is the
+chosen-ciphertext attack: in practice, an attacker can send crafted
+ciphertexts to a server and watch how it reacts, as in
+Bleichenbacher's attack on RSA PKCS#1 v1.5. The game gives the
+attacker that power in its strongest form.
+
+Scoring. By flipping a coin, the attacker is right half the time.
+The @emph{advantage} measures how much better it does:
+
+@example
+Adv^IND-CCA_KEM(A) = |Pr[IND-CCA(A,0)=1] - Pr[IND-CCA(A,1)=1]|
+@end example
+
+It is 0 when the attacker cannot tell the two cases apart, and 1
+when it always can. The KEM is IND-CCA secure if this advantage is
+negligible for every efficient attacker.
+
+@node C2PRI
+@section C2PRI
+
+@cindex ciphertext second-preimage resistance
+
+The attacker's objective is to find a second ciphertext for a known
+key. It gets an honest pair @math{(k, c)} and the @emph{secret
+key}, and wins if it outputs a different ciphertext @math{c'} that
+decapsulates to the same key @math{k}. There is no hidden bit here:
+winning is a single event, so the advantage is simply the
+probability of winning.
+
+@example
+Game C2PRI(A):
+  (pk, sk) <- KeyGen()
+  (k, c)   <- Encap(pk)
+  c'       <- A(sk, pk, k, c)
+  return [ Decap(sk, c') = k  and  c' != c ]
+@end example
+
+@example
+Adv^C2PRI_KEM(A) = Pr[C2PRI(A) = 1]
+@end example
+
+Giving the attacker @math{sk} models a post-quantum KEM whose
+secrecy is completely broken. C2PRI asks for something that can
+survive that: the honest ciphertext cannot be swapped for another
+one with the same key. For KEMs built with the Fujisaki--Okamoto
+transform, the key is a hash that depends on the ciphertext, so
+C2PRI comes from the hash function rather than from the lattice or
+code problem. For example, Best of Both (Theorem 10) bounds the
+advantage by @math{(q+1)/|\mathcal{K}|} in the random-oracle
+model, where @math{q} is the number of hash queries and
+@math{\mathcal{K}} the key space.
+
+@node Combiner in hybrid-provider
+@section Combiner in hybrid-provider
+
+This is the construction used by the experimental KEM rows
+(@pxref{Experimental-tier risks}). Public key
+@math{(pk_{PQ}, pk_T)}, ciphertext @math{(c_{PQ}, c_T)}, and
+
+@example
+k = SHA3-256( k_PQ || k_T || c_T || pk_T || Label )
+@end example
+
+The classical half is ECDH: @math{pk_T = X = g^x},
+@math{c_T = Y = g^y}, @math{k_T = g^{xy}}. The post-quantum
+ciphertext @math{c_{PQ}} is @emph{not} hashed.
+
+@subheading Why leaving out @math{c_{PQ}} needs C2PRI
+
+Suppose the post-quantum KEM is not C2PRI. In the IND-CCA game for
+the composite, the attacker receives
+@math{c^* = (c^*_{PQ}, c^*_T)} and @math{k^*}. The attacker finds
+@math{c'_{PQ} \neq c^*_{PQ}} with
+@math{\mathsf{Decap}_{PQ}(sk_{PQ}, c'_{PQ}) = k^*_{PQ}},
+and asks the oracle to decapsulate @math{(c'_{PQ}, c^*_T)}. That
+is allowed, because this ciphertext differs from @math{c^*}. The
+oracle returns
+
+@example
+SHA3-256(k*_PQ || k*_T || c*_T || pk_T || Label)
+@end example
+
+which is the real challenge key. Comparing it with @math{k^*}
+reveals @math{b}, so the advantage is close to 1. C2PRI rules this
+out, even when the post-quantum KEM is otherwise broken. If
+@math{c_{PQ}} were hashed too, the oracle's answer would differ
+and C2PRI would not be needed; leaving it out saves hashing a large
+ciphertext.
+
+@subheading Why @math{c_T} and @math{pk_T} are hashed
+
+ECDH used as a KEM is only one-way; it is not IND-CCA on its own
+(Starfighters, footnote 4). Hashing @math{c_T} and @math{pk_T} in
+with @math{k_T} lets a proof in the random-oracle model answer
+decapsulation queries without knowing @math{x}. It does this with
+an oracle that checks whether a given @math{Z} equals @math{Y'^x}.
+Assuming @math{g^{xy}} stays hard to compute even with such an
+oracle is the Strong Diffie--Hellman (SDH) assumption.
+Starfighters' Remark 13 notes that NIST P-256, P-384 and P-521 fit
+this setting.
+
+@subheading The theorem
+
+For this shape (the ``QSF'' framework of the X-Wing paper
+@bibref{EPRINT-2024-039}, Theorem 1, as restated in Starfighters
+section 2.5), with the hash modeled as a random oracle:
+
+@enumerate
+@item
+if the post-quantum KEM is IND-CCA, the composite is IND-CCA, even
+if the elliptic-curve half is completely broken;
+
+@item
+if the post-quantum KEM is broken but still C2PRI, and SDH holds
+for the curve, the composite is IND-CCA against classical
+attackers.
+@end enumerate
+
+Starfighters' KEM-only version of the same argument (Theorem 39)
+shows the shape of the bound:
+
+@example
+Adv^IND-CCA_KEM(A)  <=  Adv^OW-PCVA_KEM1(B)  +  Adv^C2PRI_KEM0(C)
+@end example
+
+@math{\mathsf{KEM}_0} is the half whose ciphertext is left out
+(here the post-quantum KEM). @math{\mathsf{KEM}_1} is the half
+whose ciphertext is hashed (here ECDH). OW-PCVA is a one-way
+notion; Starfighters calls it ``essentially an abstraction of the
+strong Diffie--Hellman assumption for KEMs''. hybrid-provider also
+hashes @math{pk_T}; in the random-oracle model an extra hash input
+does not weaken this argument, though a proof that includes it was
+not checked.
+
+@subheading What this gives each experimental KEM row
+
+Each row needs one fact about its post-quantum KEM: that it is
+C2PRI.
+
+@raggedright
+@multitable @columnfractions 0.16 0.48 0.36
+@headitem @strong{PQ KEM}
+  @tab @strong{C2PRI proved in}
+  @tab @strong{Version analysed}
+@item FrodoKEM
+  @tab Starfighters Theorem 25, Proposition 28 @*
+(section 4.3)
+  @tab both FrodoKEM and eFrodoKEM
+@item HQC
+  @tab Starfighters Proposition 28 via Theorem 24; @*
+Best of Both section 5.3 (an extra term, since @*
+only part of the HQC ciphertext enters the key)
+  @tab earlier than liboqs's HQC v5.1.0
+@item BIKE
+  @tab Best of Both Theorems 10 and 11, section 5.3 @*
+(``BIKE is a standard U-not-bot KEM, so our @*
+results can be applied directly'')
+  @tab v5.2; liboqs's version not checked
+@end multitable
+@end raggedright
+
+Paper-level C2PRI for BIKE is not a stated joint QSF theorem with a
+raw P-curve half. Best of Both's own combiner needs its second KEM
+to be IND-CCA; raw ECDH is not. Plugging Best of Both's C2PRI bound
+into the QSF theorem is an inference neither paper states. That
+joint theorem stays open (@pxref{Instruments and investigations}).
+
+Paper-level coverage is not confidence in the rows as built. The
+HQC and BIKE version match with liboqs, and a ciphertext bit-flip
+run, remain open (@pxref{Experimental-tier risks}, @pxref{Limits}).
+
+@node Binding notes
+@section Binding notes
+
+IND-CCA says the key looks random. It does not say that a key
+belongs to only one ciphertext, or to only one public key.
+Protocols that treat the key as proof that both sides saw the same
+ciphertext and the same public key need that as well. Cremers, Dax
+and Medinger call these properties @emph{binding}
+@bibref{EPRINT-2023-1933}; Starfighters restates them (Definition 9 and
+Figure 4; Definition 40 and Figure 15 for the malicious model)
+@bibref{EPRINT-2025-1397}.
+
+Take two decapsulations that both succeed, with public keys
+@math{pk_0} and @math{pk_1}:
+
+@example
+k0 = Decap(sk0, c0),     k1 = Decap(sk1, c1)
+@end example
+
+Pick a @emph{source} set @math{P} and a @emph{target} set @math{Q}
+from @math{\{\mathrm{PK}, \mathrm{CT}, \mathrm{K}\}} (public
+key, ciphertext, key), with no element in both. ``@math{P} binds
+@math{Q}'' means: if the two runs agree on everything in @math{P},
+they also agree on everything in @math{Q}. The attacker wins if its
+two runs break that:
+
+@example
+BB_@{P,Q@} :=  k0 != bot  AND  k1 != bot
+           AND  (for all p in P: p0 = p1)
+           AND  (exists q in Q: q0 != q1)
+@end example
+
+For example, @emph{K binds CT} (written X-BIND-K-CT) is broken by
+two different ciphertexts that decapsulate to the same key.
+
+@example
+Game X-BIND-P-Q(A), X in @{HON, LEAK@}:
+  (pk0, sk0) <- KeyGen()
+  (pk1, sk1) <- KeyGen()
+  if PK in P:      b <- 0
+  else if PK in Q: b <- 1
+  else:            b <- A1()
+  (pk1, sk1) <- (pk_b, sk_b)
+  if X = HON:  (c0, c1) <- A2^ODecap(pk0, pk1)
+  if X = LEAK: (c0, c1) <- A2(pk0, sk0, pk1, sk1)
+  k0 <- Decap(sk0, c0)
+  k1 <- Decap(sk1, c1)
+  return BB_@{P,Q@}(pk0, pk1, c0, c1, k0, k1)
+@end example
+
+@raggedright
+@multitable @columnfractions 0.36 0.64
+@headitem @strong{Line}
+  @tab @strong{Meaning}
+@item @code{KeyGen()} twice
+  @tab The challenger makes two independent key pairs.
+@item @code{if PK in P: b <- 0}
+  @tab The runs must agree on the public key, so both @*
+use key pair 0.
+@item @code{else if PK in Q: b <- 1}
+  @tab The runs must differ on the public key, so both @*
+key pairs are kept.
+@item @code{else: b <- A1()}
+  @tab The public key plays no role, so the attacker @*
+picks: one key pair or two.
+@item @code{(pk1, sk1) <- (pk_b, sk_b)}
+  @tab If @code{b = 0}, the second key pair is replaced @*
+by the first.
+@item @code{A2^ODecap(pk0, pk1)}
+  @tab HON: the attacker sees the public keys and may @*
+ask for decapsulations, as in IND-CCA.
+@item @code{A2(pk0, sk0, pk1, sk1)}
+  @tab LEAK: the attacker is given the secret keys too.
+@item @code{return BB_@{P,Q@}(...)}
+  @tab The attacker wins if both decapsulations succeed @*
+and the binding breaks.
+@end multitable
+@end raggedright
+
+@example
+Adv^@{X-BIND-P-Q@}_KEM(A) = Pr[X-BIND-P-Q_KEM(A) = 1]
+@end example
+
+The model @math{X} sets how much the attacker knows or controls:
+
+@raggedright
+@multitable @columnfractions 0.22 0.78
+@headitem @strong{@math{X}}
+  @tab @strong{The attacker@dots{}}
+@item HON (honest)
+  @tab sees only the public keys, plus a decapsulation @*
+oracle
+@item LEAK
+  @tab is given both honestly generated secret keys
+@item MAL (malicious)
+  @tab chooses the secret keys itself (the public keys @*
+are computed from them), and may supply @*
+encapsulation randomness
+@end multitable
+@end raggedright
+
+There are six source/target pairs (K-CT, K-PK, K,PK-CT, K,CT-PK,
+CT-K, CT-PK) and three models, so 18 properties.
+
+@emph{Relation to C2PRI} (this report's observation; the paper does
+not state it). LEAK-BIND-K-CT implies C2PRI. A C2PRI attacker gets
+@math{sk} and an honest @math{(k, c)}, and returns
+@math{c' \neq c} with the same key. A LEAK-BIND-K-CT attacker can
+choose @math{b = 0} (one key pair), make an honest @math{(k, c)}
+itself, run the C2PRI attacker, and output @math{(c, c')}. The
+converse does not follow: C2PRI fixes one honest ciphertext, while
+binding lets the attacker choose both.
+
+@node Binding of the composite combiner
+@section Binding of the composite combiner
+
+Starfighters proves all 18 properties for the QSF shape (Table 2;
+Theorems 20--22 for LEAK, 46--48 for HON, 51 for MAL)
+@bibref{EPRINT-2025-1397}. There @math{\mathsf{KEM}_0} is the
+post-quantum KEM, @math{\mathcal{N}} the elliptic-curve group,
+and @math{H} the hash, assumed collision resistant (CR).
+@math{\epsilon_{\mathcal{N}}} and @math{\epsilon_0} are the
+probabilities that two independent key generations of
+@math{\mathcal{N}} or @math{\mathsf{KEM}_0} give the same
+public key.
+
+@raggedright
+@multitable @columnfractions 0.20 0.48 0.32
+@headitem @strong{Property}
+  @tab @strong{HON and LEAK}
+  @tab @strong{MAL}
+@item K-CT, K,PK-CT
+  @tab Inherited from the PQ KEM: @*
+Adv <= Adv^CR_H + Adv^same_KEM0 @*
+(Thms 20, 46)
+  @tab Inherited, same bound (Thm 51)
+@item K-PK, K,CT-PK
+  @tab Holds with no assumption on the PQ KEM: @*
+Adv <= Adv^CR_H + epsilon_N (Thms 21, 47)
+  @tab Inherited from the PQ KEM (Thm 51)
+@item CT-PK
+  @tab Inherited: Adv <= Adv^same_KEM0 + @*
+epsilon_0, for any H (Thms 22, 48)
+  @tab Does not hold (attack in section D.3)
+@item CT-K
+  @tab Not necessarily preserved (end of @*
+section 3.2; section D.2)
+  @tab Does not hold (section D.3)
+@end multitable
+@end raggedright
+
+``@code{Adv^same_KEM0}'' means the post-quantum KEM's advantage for
+the same property in the same model.
+
+Why the table looks like this:
+
+@itemize
+@item
+@emph{Key as source.} Rule out a hash collision first (the CR
+term). Then every hash input is equal in the two runs:
+@math{k_{PQ}}, @math{k_T}, @math{c_T}, @math{pk_T}. The
+elliptic-curve parts are therefore equal, so a break must come from
+the post-quantum half: two different @math{c_{PQ}}, or two
+different @math{pk_{PQ}}, with the same @math{k_{PQ}}. Because
+@math{c_{PQ}} is not hashed, K binds CT only as well as the
+post-quantum KEM does.
+
+@item
+@emph{K binds PK, without the post-quantum KEM.} @math{pk_T} is
+hashed, and two honestly generated elliptic-curve keys coincide
+only with probability @math{\epsilon_{\mathcal{N}}}. Under MAL
+the attacker picks the keys, so this falls back on the
+post-quantum KEM.
+
+@item
+@emph{Ciphertext as source.} With two key pairs and the same
+ciphertext, different @math{pk_T} already makes the keys differ,
+but that is only a CT-PK break for the post-quantum KEM, not a
+CT-K break; so CT-K is not inherited. Under MAL, the paper's
+attack reuses one post-quantum key pair twice, picks two different
+elliptic-curve secret keys and one common elliptic-curve
+ciphertext: one ciphertext, two public keys, both decapsulations
+succeed.
+@end itemize
+
+A discrepancy in the paper: its overview (section 3) says QSF does
+not preserve ``HON- and LEAK-BIND-CT-PK'', but Table 2 and
+Theorems 22 and 48 prove that CT-PK is preserved, and the text
+after Theorem 22 names CT-K as the one not preserved. This report
+follows the theorems.
+
+@node Binding of the PQ KEMs
+@section Binding of the PQ KEMs
+
+The inherited rows depend on the post-quantum KEM's own binding.
+
+@raggedright
+@multitable @columnfractions 0.14 0.34 0.24 0.28
+@headitem @strong{PQ KEM}
+  @tab @strong{Binding of the PQ KEM}
+  @tab @strong{Version analysed}
+  @tab @strong{Effect on the composite}
+@item BIKE
+  @tab K-CT and K,PK-CT in all three models; @*
+K-PK and K,CT-PK in HON only (Krämer, @*
+Struck, Weishäupl, Table 2, Theorem 13 @*
+@bibref{CIC-KSW-BIKE-HQC-2025})
+  @tab 2022 round-4 specification; @*
+liboqs's version not checked
+  @tab K-CT and K,PK-CT in all three @*
+models; K-PK and K,CT-PK in HON and @*
+LEAK (from the combiner itself). @*
+Theorem 51 gives no MAL K-PK
+@item HQC
+  @tab In the analysed version, only @*
+HON-BIND-K-PK and HON-BIND-K,CT-PK; @*
+no K-CT in any model (Theorems 10 @*
+and 12 @bibref{CIC-KSW-BIKE-HQC-2025}). @*
+There the key is @code{H_U(m, (u, v))} @*
+and leaves out the salt, so two @*
+ciphertexts that differ only in the @*
+salt give the same key
+  @tab specification of 2024-02-23. @*
+HQC v5.0 (August 2025) derives @*
+@code{(K, theta) <- G(H(ek) || m || salt)} @*
+and the rejection key from @*
+@code{J(H(ek) || sigma || c_KEM)} @*
+(v5.1, section 3.7 @bibref{HQC-SPEC-5.1}), @*
+so these attacks do not apply as written
+  @tab For the version liboqs ships @*
+(v5.1.0), open: no binding analysis @*
+of HQC v5 was found
+@item FrodoKEM
+  @tab K-CT, K-PK, K,CT-PK and K,PK-CT @*
+in the LEAK model (Cremers, Dax, @*
+Medinger, Table 5; Theorems D.1, D.2 @*
+and 4.5 @bibref{EPRINT-2023-1933}). The @*
+argument: the key derivation hashes @*
+the ciphertext and the public key, so @*
+in the random-oracle model two runs @*
+with the same key have the same @*
+ciphertext and public key. These are @*
+proof sketches; the text calls the @*
+FrodoKEM result a conjecture by @*
+analogy with Kyber; MAL is not addressed
+  @tab the paper cites the 2016 Frodo @*
+paper, not a FrodoKEM specification @*
+version; liboqs's version not checked
+  @tab K-CT and K,PK-CT in HON and LEAK @*
+(Theorems 20, 46); K-PK and K,CT-PK @*
+in HON and LEAK from the combiner @*
+itself; MAL open
+@end multitable
+@end raggedright
+
+@subheading No ciphertext-source binding for these rows
+
+All three post-quantum KEMs are implicitly rejecting: given a bad
+ciphertext, they return a pseudorandom key instead of failing.
+Cremers, Dax and Medinger prove that such a KEM cannot satisfy CT-K
+or CT-PK in any of the three models (Theorem 4.10)
+@bibref{EPRINT-2023-1933}. So the inherited CT-PK row above gives nothing
+for BIKE, HQC or FrodoKEM.
+
+The composite as built is @emph{not} implicitly rejecting, so
+Theorem 4.10 does not apply to it as stated. All nine experimental
+KEM rows pair the post-quantum KEM with ECDH on P-256, P-384 or
+P-521 (@file{composite_kem_prov.h}:141--168 at upstream
+@srcref{https://github.com/baentsch/hybrid-provider/tree/60982e4, @code{60982e4}}). Decapsulation returns an error, not a key, if the
+ciphertext has the wrong length or @math{c_T} does not start with
+@code{0x04}, the uncompressed-point tag
+(@file{composite_kem.c}:388); if @math{c_T} does not decode to a
+point on the curve (@file{composite_kem.c}:281, which reaches
+OpenSSL's on-curve check in
+@code{EC_POINT_set_affine_coordinates},
+@file{crypto/ec/ec_lib.c}:890 at @bibref{OPENSSL-c4ed237});
+or if the ECDH derivation fails (@file{composite_kem.c}:288).
+
+The attacks behind Theorem 4.10 still work, because they never need
+an invalid @math{c_T} (this report's argument, in the HON model).
+Take two key pairs on the same curve and one honestly made
+ciphertext @math{c = (c_{PQ}, c_T)} for the first. @math{c_T} is
+a valid point, so the elliptic-curve side succeeds under either
+secret key, and the post-quantum side never fails. So both
+decapsulations return a key:
+
+@itemize
+@item
+the two public keys differ while the ciphertext is the same, which
+breaks CT-PK;
+
+@item
+under the second key pair the post-quantum KEM implicitly rejects
+and returns a pseudorandom @math{k_{PQ}}, and @math{k_T} differs
+as well, so the two keys differ except with negligible probability,
+which breaks CT-K.
+@end itemize
+
+So for these rows the ciphertext binds neither the key nor the
+public key, in any of the three models (the MAL case follows from
+HON, since the MAL attacker can do everything the HON attacker
+can). This is a failed as-built ciphertext-source binding, not a
+substitute for the open joint QSF/BIKE theorem
+(@pxref{Runnable questions}).
+
+@node Limits of the paper arguments
+@section Limits of the paper arguments
+
+All of this is in the random-oracle model. The classical fallback
+(item 2 of the QSF theorem) protects only against classical
+attackers: once the post-quantum half is broken, the composite
+holds only as long as ECDH does, and a cryptographically relevant
+quantum computer running Shor's algorithm or one of its variants
+(@pxref{Why combine}) would break ECDH. These are paper proofs;
+they were not checked independently, and no machine-checked version
+exists for these instances (@pxref{Instruments and investigations}).

@@ -1,0 +1,505 @@
+@node What LAMPS adds
+@chapter Background: what LAMPS adds
+
+The shared grounds of @ref{Why combine} already justify creating
+some post-quantum/classical combination. Concatenation already
+supplies one such hedge. These four grounds start from a need
+that remains after that hedge, or from a need of this provider.
+Each Need names what must still hold. The parenthesis names
+the LAMPS property, or the provider control, that is supposed
+to meet the need. The question asks whether the construction
+meets the need. Only this layer can justify keeping the
+composite code. The product question of upstream
+@srcref{https://github.com/baentsch/hybrid-provider/issues/246, issue 246} sits on that layer; the research content is the four
+needs themselves, not a keep/drop slogan.
+
+C1. A hybrid verifier that checks both halves can stay
+unforgeable even when a cut-out half would still verify on
+its own. The further need is that a verifier shown only one
+half must not authenticate the message on that half alone.
+Otherwise authenticity falls back to the remaining algorithm,
+and the still-secure half no longer protects the signature.
+@srcref{https://www.rfc-editor.org/rfc/rfc9955, RFC 9955} calls that fallback a stripping attack.
+Non-separability is the proposed guarantee that a component
+verifier rejects the cut-out half.
+
+C2. Shared H1 already asks whether the still-unbroken KEM
+stays in charge. Concatenation in TLS can bind the shares in
+the handshake transcript. A LAMPS composite KEM has to do
+that work in the KEM-layer hash. That hash takes both
+secrets, the traditional ciphertext, the traditional public
+key, and the label, and leaves the post-quantum ciphertext
+out. The further need is that the hybrid secret stay hidden
+when one KEM is broken, even after that omission. If two
+post-quantum ciphertexts can yield the same post-quantum
+secret, two composite ciphertexts can yield the same hybrid
+secret, and a decapsulation query can recover it. C2PRI of
+the post-quantum KEM is the proposed condition that makes
+the omission sound.
+
+C3. This provider already holds young post-quantum algorithms
+in the concatenation tier. The need is to place the same two
+algorithms under concatenation and under LAMPS. A combination
+is a pair of components plus a combiner. Holding the
+components fixed is what lets a measured difference belong
+to the glue.
+
+C4. X.509 and CMS identify a key by one algorithm OID and
+one public key, and they identify a signature or KEM
+ciphertext by one algorithm and one value. The need is that
+a relying party built on that one-slot interface still
+obtain the hybrid hedge. @srcref{https://www.rfc-editor.org/rfc/rfc10073, RFC 10073} and the composite-KEM
+draft present the composite as one atomic algorithm at the
+protocol level. Only upgraded systems understand the new
+OIDs; the interface stays one key, one OID, and one
+signature or ciphertext.
+
+@cindex composite grounds
+@need 3200
+@raggedright
+@multitable @columnfractions 0.08 0.26 0.40 0.26
+@headitem @tab @strong{Need} @tab @strong{Question} @tab @strong{Dimension}
+@item C1
+@tab Remaining half @*
+(non-separability)
+@tab If a verifier accepts a cut-out half, does authenticity then rest only on that algorithm, even while the other half is still secure?
+@tab foundational; @*
+companion Question 6, measurement
+@item C2
+@tab Remaining KEM @*
+(C2PRI)
+@tab If one KEM is broken, and LAMPS left the post-quantum ciphertext out of the hash, does the hybrid secret stay hidden?
+@tab foundational; @*
+companion version-match and bit-flip checks are measurement
+@item C3
+@tab Same pair
+@tab Can the same two algorithms sit under concatenation and under LAMPS, so a difference belongs to the glue?
+@tab foundational; @*
+companion Question 7, measurement
+@item C4
+@tab One PKI slot
+@tab Can a certificate or CMS user with one OID, one key, and one signature or ciphertext still get the hybrid hedge?
+@tab foundational; @*
+size and protocol @w{behaviour} is Question 1, measurement
+@end multitable
+@end raggedright
+
+@menu
+* C1 Non-separability::
+* C2 Conditional KEM combiner::
+* C3 Two combiners::
+* C4 One key::
+* After the grounds::
+* Bridge (LAMPS)::
+@end menu
+
+@node C1 Non-separability
+@section C1: remaining half
+
+@cindex non-separability
+@cindex weak non-separability
+@cindex strong non-separability
+The remaining-half need is that a verifier shown only one half
+must not authenticate the message on that half alone. If a
+cut-out half still verifies, authenticity falls back to that
+remaining algorithm, and the still-secure half no longer
+protects the signature. @srcref{https://www.rfc-editor.org/rfc/rfc9955, RFC 9955} calls the proposed
+guarantee against that fallback non-separability
+@bibref{RFC9955}. Weak non-separability means one cannot remove
+a component signature without evidence left behind. Strong
+non-separability means one cannot turn a hybrid signature into
+any component signature that a component verifier accepts
+(@bibref{RFC10073} Section 9.2.3).
+
+@raggedright
+@multitable @columnfractions 0.24 0.48 0.28
+@headitem @strong{This part asks} @tab @strong{Question} @tab @strong{Dimension}
+@item Separable @*
+concatenation
+@tab In concatenation, does a cut-out @*
+classical signature still verify @*
+on @math{M}?
+@tab foundational
+@item LAMPS
+@tab Does signing @math{M'} stop a cut-out @*
+half from authenticating the message @*
+on its own?
+@tab foundational
+@item Gap
+@tab Falcon and MAYO have no context @*
+string. If a half is cut out of a @*
+Falcon or MAYO composite signature, @*
+does a component verifier still @*
+accept it?
+@tab foundational; @*
+Question 6 is the @*
+measurement of that gap
+@end multitable
+@end raggedright
+
+@menu
+* C1 Concatenation separability::
+* C1 Composite message::
+* C1 Context-string gap::
+@end menu
+
+@node C1 Concatenation separability
+@subsection Separable concatenation
+
+@cindex separable signature
+In @code{hybrid-provider}'s concatenation tier, a signature is
+two independent signatures with a length prefix (separable)
+(@code{design.md}) @bibref{HYBRID-e143b62}. An attacker can cut off
+the post-quantum signature, and the classical signature that
+remains still verifies on its own.
+
+The cut is ordinary byte slicing. The concatenation signature is
+three adjacent fields (@code{hybrid_sig.c}):
+
+@example
+sig = ENCODE_UINT32(len(sig0)) || sig0 || sig1
+@end example
+
+In memory the key is two component keys, @code{comp[0]} and
+@code{comp[1]}. On the wire the signature is one byte string.
+For @code{p256_mldsa44}, @code{sig0} is the P-256 signature and
+@code{sig1} is the ML-DSA-44 signature. ML-DSA-44 signatures are
+2420 bytes. A P-256 signature is DER and varies; the size table
+allows 72 bytes. With a typical 71-byte P-256 signature the blob
+is:
+
+@example
+offset 0..3      00 00 00 47          uint32 length of sig0 = 71
+offset 4..74     30 45 02 21 ...      71-byte ECDSA DER signature
+offset 75..2494  ...                  2420-byte ML-DSA-44 signature
+total            4 + 71 + 2420 = 2495 bytes
+@end example
+
+The hybrid verifier reads the first four bytes, checks both
+slices, and accepts only if both pass. The attacker copies the
+classical slice @code{sig[4 .. 75)}. Those 71 bytes are already
+a complete P-256 signature over the same to-be-signed bytes,
+because both components signed that same @code{tbs}. A plain
+P-256 verifier, given the extracted P-256 public key, accepts
+them. The length prefix is dropped, because a standalone ECDSA
+verifier expects DER starting at @code{0x30}.
+
+If the row is reversed, as in @code{mldsa65_p256}, the
+post-quantum signature is first. The same length prefix still
+marks where the classical tail begins: skip 4 + 3309 bytes and
+keep the P-256 slice.
+
+The composite verifier accepts only if both halves verify on
+@math{M'}. Cutting one component signature out of
+@math{\sigma_{\mathrm{PQ}} \,\|\, \sigma_{\mathrm{T}}} is still
+possible, because those lengths are fixed by the OID.
+Non-separability asks whether a component verifier, given that
+cut-out signature, still accepts it. In the concatenation tier
+it does. In a composite the design goal is that it does not.
+
+These byte layouts are measurements of the concatenation wire
+form. They sit beside the foundational non-separability
+question; they do not replace it.
+
+@node C1 Composite message
+@subsection LAMPS message representative
+
+@cindex message representative
+A composite aims at non-separability by having both halves sign
+one combined message representative:
+
+@displaymath
+M' = \mathrm{Prefix} \,\|\, \mathrm{Label} \,\|\, \mathrm{len}(ctx) \,\|\, ctx \,\|\, \mathsf{PH}(M)
+@end displaymath
+
+The RFC's argument for the post-quantum side uses a feature of
+ML-DSA: it signs with its context string set to @code{Label}, so
+a stripped ML-DSA signature fails
+@code{ML-DSA.Verify(M', ctx="")}. That gives a limited form of
+strong non-separability for the ML-DSA component @bibref{RFC10073}
+@bibref{FIPS204}.
+
+@node C1 Context-string gap
+@subsection Falcon and MAYO context-string gap
+
+@cindex Falcon
+@cindex MAYO
+Young post-quantum signatures such as Falcon and MAYO have no
+context-string input. In @code{hybrid-provider} they sign
+@math{M'} alone, and the label binds them only through
+@math{M'} (@code{design.md}) @bibref{HYBRID-e143b62}. Whether, and how
+far, non-separability still holds for those halves is a question
+the RFC's argument does not answer, and one only composites
+raise.
+
+The measurement companion is Question 6 of
+@ref{Runnable questions}: cut each half from a Falcon-padded or
+MAYO composite signature and ask a component verifier whether it
+still accepts. The foundational question remains whether signing
+@math{M'} without a context string yields non-separability, or
+only the weaker fact that the stripped signature verifies on
+@math{M'} rather than on @math{M}.
+
+@node C2 Conditional KEM combiner
+@section C2: remaining KEM
+
+@cindex C2PRI combiner
+The remaining-KEM need is that the hybrid secret stay hidden
+when one KEM is broken. Shared H1 already asks whether the
+still-unbroken KEM stays in charge. The LAMPS composite KEM
+combiner hashes both secrets, the traditional ciphertext, the
+traditional public key, and the label, and leaves
+@math{c_{\mathrm{PQ}}} out. C2PRI of the post-quantum KEM is
+the proposed condition that makes that omission sound. That
+trade is what makes composite KEMs with young post-quantum
+algorithms a research subject.
+
+@raggedright
+@multitable @columnfractions 0.18 0.60 0.22
+@headitem @strong{This part asks} @tab @strong{Question} @tab @strong{Dimension}
+@item Trade
+@tab Why does LAMPS leave @math{c_{\mathrm{PQ}}} @*
+out of the hash, given the remaining-KEM @*
+need that the hybrid secret stay hidden?
+@tab foundational
+@item Condition
+@tab If one KEM is broken, does C2PRI of the @*
+post-quantum KEM keep the hybrid secret @*
+hidden after that omission?
+@tab foundational
+@item Young KEMs
+@tab Which algorithms already have a @*
+published C2PRI proof that can serve @*
+the remaining-KEM need?
+@tab foundational
+@end multitable
+@end raggedright
+
+@menu
+* C2 Efficiency trade::
+* C2 C2PRI condition::
+* C2 Young KEM proofs::
+@end menu
+
+@node C2 Efficiency trade
+@subsection Efficiency trade
+
+LAMPS leaves @math{c_{\mathrm{PQ}}} out of the hash to save
+hashing a large ciphertext @bibref{DRAFT-COMPOSITE-KEM-24}. The generic
+combiner of @srcref{https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-227.pdf, SP 800-227} Section 4.6.3 hashes both secrets and
+both ciphertexts and needs nothing extra from the components
+@bibref{SP800-227}. The LAMPS shape buys a shorter hash input and
+gives up that generic guarantee.
+
+@node C2 C2PRI condition
+@subsection C2PRI condition
+
+The combiner is then robust only if the post-quantum KEM is
+C2PRI: nobody can find a second post-quantum ciphertext that
+gives the same shared secret, even with the secret key
+@bibref{EPRINT-2024-039}. Without that property, an attacker could
+swap in such a ciphertext and recover the real key from a
+decapsulation query. Each algorithm needs its own proof.
+
+Starfighters also studies which binding properties such
+combiners keep: whether two runs that agree on the key must
+also agree on the ciphertext and the public key
+@bibref{EPRINT-2025-1397}. For the composite's combiner, whether the
+key binds the ciphertext is inherited from the post-quantum
+KEM, because @math{c_{\mathrm{PQ}}} is not hashed. That again
+makes the post-quantum algorithm the thing to study. Definitions
+and results are in @ref{Combiner math}.
+
+@node C2 Young KEM proofs
+@subsection Young KEM proofs
+
+Published proofs now give a paper-level C2PRI reading for
+FrodoKEM @bibref{EPRINT-2025-1397} and paper-level C2PRI readings for
+HQC and BIKE, with the open items named in
+@ref{Open foundational questions}: HQC C2PRI versus binding,
+and a joint QSF/BIKE theorem that is not stated
+@bibref{EPRINT-2025-1444}. The binding of the HQC version liboqs
+ships is unanalysed (@ref{Combiner math}). A later
+paper on combiner binding reads HQC as failing C2PRI as well
+@bibref{EPRINT-2025-1416}; that tension is an open foundational item,
+not a new measurement question.
+
+The measurement companions sit beside those proofs: a check
+that the analysed HQC and BIKE versions match liboqs, and
+bit-flip checks of ciphertext binding as built. Reading the
+liboqs code already answers whether the experimental KEM
+combiner binds ciphertext as built for FrodoKEM, HQC and BIKE;
+that is a regression-test item. The joint theorem remains
+foundational work.
+
+@node C3 Two combiners
+@section C3: same pair
+
+@cindex two combiners
+The same-pair need is to place the same two algorithms under
+concatenation and under LAMPS. A combination is a pair of
+components plus a combiner. This provider already holds young
+post-quantum algorithms in the concatenation tier, so
+@code{hybrid-provider} can put one pair of components under
+two different combiners, one separable and generic, one
+non-separable and conditional. Holding the components fixed
+is what lets a measured difference belong to the glue.
+Dropping composites removes one side of that comparison.
+
+@raggedright
+@multitable @columnfractions 0.18 0.60 0.22
+@headitem @strong{This part asks} @tab @strong{Question} @tab @strong{Dimension}
+@item Same pair
+@tab Can concatenation and LAMPS hold @*
+the same two algorithms?
+@tab foundational
+@item Comparison
+@tab Which properties does each @*
+combiner keep once the pair is @*
+the same?
+@tab foundational
+@end multitable
+@end raggedright
+
+The measurement companion is Question 7 of
+@ref{Runnable questions}: on one young signature pair and one
+young KEM pair served under both manners, does a cut-out half
+still verify under one manner and fail under the other? For
+KEMs, concatenation is a TLS key share and LAMPS is CMS, so
+the embedding is a controlled factor of that measurement. The
+foundational claim is that the same two algorithms, joined by
+a different glue, are different combinations. Paper 1 of the
+two-preprint placement (@ref{Two preprints}) is the concat
+versus LAMPS comparison.
+
+@node C4 One key
+@section C4: one PKI slot
+
+@cindex composite certificate
+@cindex AND verification
+The one-slot PKI need is that a relying party built on X.509
+and CMS still obtain the hybrid hedge. Those protocols
+identify a key by one algorithm OID and one public key, and
+they identify a signature or KEM ciphertext by one algorithm
+and one value. The proposed answer is a composite: a single
+public key under a single OID in a single certificate, and it
+operates in a strict AND mode (@bibref{RFC10073} Section 9.1).
+The concatenation tier is built for TLS key exchange and for
+oqs-provider-compatible signatures (@code{design.md})
+@bibref{HYBRID-e143b62}. The certificate and CMS setting,
+where the remaining-half need matters most, is the
+composite's.
+
+@raggedright
+@multitable @columnfractions 0.18 0.60 0.22
+@headitem @strong{This part asks} @tab @strong{Question} @tab @strong{Dimension}
+@item Object
+@tab Does LAMPS present one public key, @*
+one OID, one certificate?
+@tab foundational
+@item Setting
+@tab Is that one-slot interface what @*
+X.509 and CMS give the relying @*
+party, beside concatenation for TLS?
+@tab foundational
+@end multitable
+@end raggedright
+
+The one-slot need is foundational. Size and protocol behaviour
+are Question 1 of @ref{Runnable questions}: when a
+post-quantum half has a very large public key, do certificate
+chains and CMS messages still build, parse, and verify within
+OpenSSL and common-tool size limits? Byte count is the sum of
+the halves (@srcref{https://www.rfc-editor.org/rfc/rfc10073, RFC 10073}), so size alone is not the measurement
+question. The foundational C4 claim is that a relying party
+with one OID, one key, and one signature or ciphertext still
+gets the hybrid hedge. One key, one OID, one certificate, AND
+verification, is the proposed answer.
+
+@node After the grounds
+@section After the grounds
+
+The grounds are done. This section closes them: how they fit
+together, and what the sources say against hybrids and against
+a research tier.
+
+@menu
+* Fit together::
+* Arguments against::
+@end menu
+
+@node Fit together
+@subsection How the grounds fit together
+
+@cindex grounds fit
+The shared layer says young post-quantum algorithms are worth
+studying and that hedging them with a classical algorithm is
+sound when, and only when, the combiner meets the robustness
+test. Concatenation already supplies one such hedge. The
+composite layer asks whether the remaining half still
+protects after a cut-out, whether the hybrid secret stays
+hidden when one KEM is broken after the ciphertext omission,
+whether the same pair can sit under both glues, and whether
+a one-slot PKI user still gets the hybrid.
+
+None of the sources above addresses composites with MAYO, UOV,
+SNOVA, MQOM, BIKE or HQC specifically. Applying the grounds to
+those rows is an inference of this report. The grounds say why
+the objects are built. What those objects turn out to do is
+the research.
+
+@node Arguments against
+@subsection Arguments against
+
+@cindex arguments against hybrids
+@srcref{https://www.rfc-editor.org/rfc/rfc9955, RFC 9955} says hybridization is not necessary for all systems
+and that some next-generation algorithms carry a higher risk of
+implementation mistakes and revision of parameters @bibref{RFC9955}.
+
+@srcref{https://www.rfc-editor.org/rfc/rfc10073, RFC 10073} Section 9.1 asks why an attacker would attack the
+composite at all if one half can be forged, and answers with
+policy: the broken algorithm is banned on its own @bibref{RFC10073}.
+A private-OID research composite has no such policy layer.
+
+NSA's CNSA 2.0 FAQ (version 2.2, October 2026) will not
+require NSS developers to use hybrid certified products for
+security purposes, though product availability and
+interoperability requirements may lead to adopting hybrid
+solutions in specific cases (p.@: 28). It also says it is
+unlikely a non-standardized solution used in testing will be
+able to be integrated into eventual deployable solutions
+(p.@: 30) @bibref{NSA-CNSA2-FAQ}. For a research tier, that is a
+reminder that what it shows may not carry over into deployable
+products.
+
+These counter-arguments belong in the foundational close.
+They do not erase H1--H3 or C1--C4. They bound what a
+research combination can claim once those grounds are granted.
+
+@node Bridge (LAMPS)
+@section Bridge
+
+Established in this chapter: the remaining-half need, with
+concatenation signatures separable by byte slicing, signing
+@math{M'} as the proposed answer, a limited ML-DSA argument
+that uses the context string, and Falcon and MAYO with no
+such input; the remaining-KEM need, with the LAMPS KEM
+combiner omitting @math{c_{\mathrm{PQ}}} and C2PRI as the
+proposed condition that the hybrid secret stay hidden when
+one KEM is broken; the same-pair need, with the same young
+halves able to sit under both glues; the one-PKI-slot need,
+with a composite as one key, one OID, one certificate, AND
+mode; the grounds fit as a hedge whose remaining tests land
+on the LAMPS glue; and the sources that argue against
+hybrids and against a research tier.
+
+Not established: whether Falcon or MAYO cut-out halves still
+verify; whether the analysed HQC and BIKE versions match
+liboqs; whether a joint QSF theorem covers BIKE with a raw
+P-curve half; and any of the seven measurement results.
+
+Next: @ref{Instruments and investigations}. The grounds say
+why a combination is built. Method starts with what can study
+that combination today, then what is worth finding out,
+including manner of joining, higher-order security, and the
+open foundational questions.

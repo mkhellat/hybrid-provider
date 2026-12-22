@@ -1,0 +1,171 @@
+@node Demand
+@chapter Findings: demand on record
+
+@cindex demand on record
+
+@strong{Question.}  Has anyone stated a use of these capabilities, or
+asked for them?
+
+@menu
+* Search scope and results::
+* oqs-provider removal::
+* Bridge (Demand)::
+@end menu
+
+@node Search scope and results
+@section Search scope and results
+
+@cindex search scope
+
+The search covered all 84 issues and 186 pull requests of
+hybrid-provider (all comments paginated); oqs-provider issues, PRs and
+discussions that mention composite; the four forks (all 0 commits
+ahead on @code{main}); GitHub code search for configuration keys and
+TLS names; and the web.
+
+The search did not include private channels (email, IETF lists, OQS
+TSC minutes), fork branches other than @code{main}, liboqs, or
+downstream telemetry.
+
+@raggedright
+@multitable @columnfractions 0.40 0.60
+@headitem @strong{Item}
+@tab @strong{Finding}
+@item Stated research use of @*
+@w{hybrid-provider} composites
+@tab 0 found
+@item External requests addressed to it
+@tab 0 found
+@item Comments on @srcref{https://github.com/baentsch/hybrid-provider/issues/246, issue 246} / @srcref{https://github.com/baentsch/hybrid-provider/issues/225, issue 225}
+@tab 0 / 0 at time of search @*
+@bibref{HYBRID-ISSUE-246} @bibref{HYBRID-ISSUE-225}
+@item Papers on composites found
+@tab none uses @w{hybrid-provider} or @*
+research PQ composites
+@item Standards-stage external work on @*
+research PQ composites
+@tab @srcref{https://datatracker.ietf.org/doc/draft-song-lamps-pq-composite-frodokem/, draft-song FrodoKEM} (prototype rows @*
+after @srcref{https://github.com/baentsch/hybrid-provider/pull/294, PR 294}); FN-DSA draft not @*
+implemented
+@item Third-party remarks on composites @*
+in general
+@tab no use stated
+@end multitable
+@end raggedright
+
+@noindent
+Detail behind the non-zero rows, still with 0 stated uses:
+
+@itemize
+@item
+@strong{External comments, no request.}  There are 13 non-maintainer
+comments: 7 are mkhellat and 6 are RodriM11.  Three of them mention
+composites: a code-scope review remark on PR 122, and mkhellat scope
+and prototype comments on issues 111 and 112.  None states a use or
+makes a request.
+@item
+@strong{Papers.}  @bibref{EPRINT-2026-1416} (ML-DSA;
+composite versus Catalyst versus Chameleon); @bibref{ARXIV-2607-20800} (eight validation stacks, including Bouncy Castle
+1.84 and oqs-provider 0.11.0 as validators); @bibref{ARXIV-2511-00111}.  None uses hybrid-provider or research PQ
+composites.
+@item
+@strong{Standards-stage drafts.}  @bibref{DRAFT-SONG-FRODOKEM-02}; @bibref{DRAFT-CHEN-FNDSA-00}.  At @srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}} the experimental tier implemented
+neither (private OIDs, one combination per NIST level).  @bibref{HYBRID-d636bc9} has since added the FrodoKEM draft's eight
+combinations, in a separate prototype tier; the FN-DSA draft is still
+not implemented.
+@item
+@strong{Remarks without a use.}  OQS: ``hybrids and composite remain
+an active area of development and experimentation''
+@bibref{OQS-ISSUE-847-C7103235888} (no use stated).  A draft co-author on a
+composite-only provider: ``That actually makes a lot of sense''
+@bibref{OQS-DISC-624-C11988585} (no use stated).
+@end itemize
+
+@strong{Found.}  Within that scope, no one has stated a use of, or
+asked for, the experimental tier, per-component routing, composite TLS
+or the composite CMS paths.
+
+@strong{Not found out.}  Whether such a need exists somewhere the
+search did not look.  Not finding it does not prove it is absent.  The
+reasons given in hybrid-provider's own documentation
+(@code{design.md}, @code{STANDARDS.md} sections 3.3 and 3.4,
+@code{README}) were written by the maintainer.
+
+@node oqs-provider removal
+@section oqs-provider removal
+
+@cindex oqs-provider PR 687
+@cindex Baentsch on composites
+
+oqs-provider once shipped composites and then removed them.  That
+history is on the record; it is not a use of hybrid-provider's
+experimental tier.
+
+@bibref{OQS-PR-317} added composites (opened 12 December 2023, merged
+19 March 2024).  It implemented @srcref{https://datatracker.ietf.org/doc/draft-ounsworth-pq-composite-sigs/10/, draft-ounsworth-pq-composite-sigs} v10
+@bibref{DRAFT-OUNSWORTH-COMPOSITE-SIGS-10}.
+@bibref{OQS-PR-687} removed them (merged 14 July 2025).  The PR body
+gives no reason.  @bibref{OQS-PR-707} did the final cleanup
+(1 October 2025).
+
+The reasons come from a comment by feventura in the @srcref{https://github.com/open-quantum-safe/oqs-provider/pull/687, PR 687} thread
+@bibref{OQS-PR-687-C3057791996}, quoting an email from the maintainer then in
+charge:
+
+@enumerate
+@item
+The implementation was ``behind the current iteration of the draft
+standard''.
+@item
+``We don't understand the current implementation well enough to
+reliably fix reported issues''.
+@item
+``Composites are moving out of their experimental phase (so OQS being
+a research focused provider might not be the correct place for it
+anymore)''.
+@end enumerate
+
+Lack of use is not among those reasons.  The second quoted sentence
+keeps the maintainer's ``We''; it is that email's wording, not this
+report's voice.
+
+Michael Baentsch, who maintains both oqs-provider and hybrid-provider,
+commented on the removal twice on the same day (11 September 2025), 43
+minutes apart:
+
+@quotation
+``you have removed this code in my absence --- and I think for good
+reason: It didn't fit with the clean, algorithm-agnostic design of
+oqs-provider.''
+@author Michael Baentsch @bibref{OQS-DISC-701-C14370013}
+@end quotation
+
+@quotation
+Among the project's losses, ``a reduction in feature-set (composites
+are gone)''.
+@author Michael Baentsch @bibref{OQS-DISC-701-C14370392}
+@end quotation
+
+@node Bridge (Demand)
+@section Bridge
+
+@strong{Established.}  In the stated search scope there are 0 stated
+uses of these hybrid-provider composite capabilities and 0 requests
+for them.  oqs-provider removed composites for draft-lag, maintenance
+understanding, and role-fit reasons, not for lack of use.  Baentsch
+called that removal justified on design grounds and, separately,
+listed composites among the project's losses.
+
+@strong{Not established.}  Absence from this search is not proof of
+absence outside it.  Private channels, other fork branches, liboqs,
+and downstream telemetry were not searched.
+
+@strong{Takeaway.}  In the stated scope the count is 0 stated uses and
+0 requests.  That is a demand finding, not a uniqueness finding
+(@pxref{Uniqueness}) and not a verdict on whether the seven questions
+are worth running (@pxref{Runnable questions}).
+
+@strong{Next.}  @srcref{https://github.com/baentsch/hybrid-provider/issues/246, Issue 246}'s own example is a side-by-side comparison
+of LAMPS composites with concatenation hybrids.  Chapter 9 asks when
+that comparison needs both manners in one provider
+(@pxref{Comparison need}).

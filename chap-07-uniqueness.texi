@@ -1,0 +1,266 @@
+@node Uniqueness
+@chapter Findings: uniqueness among OpenSSL providers
+
+@cindex uniqueness among OpenSSL providers
+
+@strong{Question.}  Among OpenSSL providers, which composite
+capabilities does another project already offer, and which remain
+unique here?
+
+The uniqueness claim is scoped to OpenSSL 3 providers.  The table
+compares only those.  Known work outside that scope is listed under
+the table, not as a sixth column.
+
+Hybrid-provider cells are at commit @srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}} unless noted.
+@bibref{HYBRID-d636bc9} added the prototype FrodoKEM tier; those rows
+were not re-measured with the @srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}} probes @bibref{HYBRID-e143b62}.  oqs-provider is
+current @code{main} as of the search, not a pinned SHA.  Sources are
+the bibliographic keys in brackets.
+
+@menu
+* Capability comparison::
+* Outside OpenSSL providers::
+* What uniqueness enables::
+* Bridge (Uniqueness)::
+@end menu
+
+@page
+@node Capability comparison
+@section Capability comparison
+
+@cindex composite-provider
+@cindex oqs-provider composites
+@cindex OpenSSL composite PRs
+
+@raggedright
+@multitable @columnfractions 0.20 0.21 0.24 0.18 0.17
+@headitem @strong{Capability}
+@tab @strong{@w{hybrid-provider}}
+@tab @strong{@w{composite-provider}}
+@tab @strong{@w{oqs-provider}}
+@tab @strong{OpenSSL} @*
+@strong{PRs}
+@item @w{Research-PQ} @*
+@w{composite} @*
+signatures @*
+(Falcon, MAYO, @*
+CROSS, OV, @*
+SNOVA, MQOM2)
+@tab yes
+@tab no @*
+(ML-DSA + @*
+RSA/EC only)
+@tab no @*
+(@w{composites} @*
+removed, @srcref{https://github.com/open-quantum-safe/oqs-provider/pull/687, PR 687})
+@tab ML-DSA only
+@item @w{Research-PQ} @*
+@w{composite} KEMs @*
+(FrodoKEM, @*
+BIKE, HQC)
+@tab yes, @*
+experimental; @*
+plus eight @*
+@srcref{https://datatracker.ietf.org/doc/draft-song-lamps-pq-composite-frodokem/, draft-song} @*
+FrodoKEM @*
+prototype rows
+@tab no @*
+(ML-KEM only)
+@tab no
+@tab no
+@item Same research PQ @*
+under concat @*
+and LAMPS
+@tab yes
+@tab no @*
+research-PQ pair
+@tab concat yes; @*
+@w{composites} gone
+@tab ML-DSA @*
+@w{composites} only
+@item Per-half provider @*
+routing
+@tab yes
+@tab no @*
+(@code{NULL} @*
+propquery @*
+@arrow{} libctx @*
+default)
+@tab n/a
+@tab default @*
+provider only
+@item @w{Research-PQ} @*
+@w{composite} @*
+TLS sigalg
+@tab no @*
+(experimental @*
+code point 0); @*
+standardized @*
+ML-DSA rows @*
+have private @*
+points
+@tab no
+@tab removed with @*
+@w{composites}
+@tab no code points @*
+(@srcref{https://github.com/openssl/openssl/pull/34081, PR 34081})
+@item @w{Research-PQ} @*
+@w{composite} @*
+CMS KEMRI
+@tab yes
+@tab ML-KEM only @*
+(script not run @*
+here)
+@tab no
+@tab CMS @*
+signatures @*
+@bibref{RFC10082}, @*
+not KEMRI
+@end multitable
+@end raggedright
+
+@noindent
+Pins and notes, at @srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}} except the prototype FrodoKEM row:
+
+@itemize
+@item
+hybrid-provider @bibref{HYBRID-e143b62}: research-PQ composite signatures at
+@code{composite_sig_prov.h:179-227}; experimental composite KEMs at
+@code{composite_kem_prov.h:128-150}; per-half routing at
+@code{composite_keymgmt.c:49-63}; standardized ML-DSA TLS private
+points at @code{composite_sig_caps.c:56-68,91}; CMS KEMRI test at
+@code{hybrid_cms_kem_test.c:5-8,263}.
+@item
+@srcref{https://github.com/baentsch/hybrid-provider/pull/294, PR 294} prototype FrodoKEM, beside that @srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}} pin: eight
+@srcref{https://datatracker.ietf.org/doc/draft-song-lamps-pq-composite-frodokem/, draft-song} rows at @bibref{HYBRID-d636bc9}, not re-measured here.
+@item
+composite-provider @bibref{COMPOSITE-PROVIDER}: ML-DSA + RSA/EC only; ML-KEM
+only for KEMs.  CMS KEMRI script
+@code{gen_composite_cms_v3.sh} @bibref{COMPOSITE-CMS-SCRIPT}, not run for
+this report.
+@item
+oqs-provider @bibref{OQS-PROVIDER}: composites removed in @bibref{OQS-PR-687}.
+@item
+OpenSSL PRs @bibref{OPENSSL-PR-32886} @bibref{OPENSSL-PR-34081}: ML-DSA composites;
+@srcref{https://github.com/openssl/openssl/pull/34081, PR 34081} has no TLS code points.
+@end itemize
+
+@strong{Findings among OpenSSL providers.}
+
+@itemize
+@item
+Only hybrid-provider serves composites over research PQ components
+(from oqsprovider/liboqs), including the @srcref{https://github.com/baentsch/hybrid-provider/pull/294, PR 294} prototype FrodoKEM
+draft rows.
+@item
+Only hybrid-provider serves the same research PQ halves under both
+concatenation and LAMPS.
+@item
+Only hybrid-provider sets each composite half's provider separately.
+@item
+Research-PQ composites here work as CMS KEMRI.  They have no TLS code
+points.  Standardized ML-DSA composites do have private TLS points.
+@item
+For plain ML-DSA and ML-KEM composites, TLS sigalgs and CMS KEMRI also
+exist outside hybrid-provider (PKCS#11 fork; composite-provider
+script; OpenSSL PRs for ML-DSA).
+@end itemize
+
+@node Outside OpenSSL providers
+@section Outside OpenSSL providers
+
+These projects are not in the uniqueness claim.  They are listed here
+so they are not mistaken for a missing table column.
+
+@itemize
+@item
+openca/libpki: Falcon-512 explicit composites; pre-standard; last
+commit 29 August 2024; not an OpenSSL 3 provider @bibref{LIBPKI}
+(@code{composite_ctx.c:467}).
+@item
+@srcref{https://datatracker.ietf.org/doc/draft-song-lamps-pq-composite-frodokem/, draft-song FrodoKEM} Python reference @bibref{DRAFT-SONG-FRODOKEM-02}
+@bibref{IETF-HACKATHON-PQC-CERTS}: pairs with this provider's prototype
+tier for question 5 (@pxref{The seven questions}).
+@item
+Bouncy Castle: @srcref{https://www.rfc-editor.org/rfc/rfc10073, RFC 10073} / composite ML-KEM listed; no research-PQ
+composite on the specifications page (page only, not source)
+@bibref{BOUNCYCASTLE-SPECS}.
+@item
+Rust @code{pqhybridsign}: custom AND-composition, not LAMPS
+@bibref{PQHYBRIDSIGN}.
+@item
+pqctoday-hsm pkcs11-provider fork: composite ML-DSA TLS
+@code{0xFEB0}--@code{0xFEB4} in @code{tls.c}; not built or run for
+this report @bibref{PQCTODAY-HSM}.
+@end itemize
+
+GitHub code search is capped and rate-limited; Go, Rust, and JS were
+only lightly probed.  ``no'' / ``none found'' means not found in that
+search, not that none exist.
+
+@node What uniqueness enables
+@section What uniqueness enables
+
+The unique OpenSSL-provider cells map onto the measurement questions
+in Chapter 6.  Both manners on one research pair, and the
+OpenSSL-provider side of @srcref{https://datatracker.ietf.org/doc/draft-song-lamps-pq-composite-frodokem/, draft-song FrodoKEM}, are instruments for that
+prospectus.  They are not a demand claim (@pxref{Demand}).
+
+@raggedright
+@multitable @columnfractions 0.48 0.52
+@headitem @strong{Unique among OpenSSL providers}
+@tab @strong{Enables}
+@item Research-PQ composite rows
+@tab Large PQ keys in certificates and CMS;
+decode after a PQ half is withdrawn;
+a half from one key with a half from
+another; a cut-out Falcon-padded or
+MAYO half
+@item Prototype @srcref{https://datatracker.ietf.org/doc/draft-song-lamps-pq-composite-frodokem/, draft-song FrodoKEM} rows @*
+(@srcref{https://github.com/baentsch/hybrid-provider/tree/d636bc9, @code{d636bc9}}, @srcref{https://github.com/baentsch/hybrid-provider/pull/294, PR 294})
+@tab Independent draft-song FrodoKEM
+implementations against the draft's
+test vectors
+@item Per-component routing
+@tab FIPS approved-service indicator on
+the composite path; fair
+same-implementation comparisons in
+@ref{Comparison need}
+@item Same research PQ under @*
+concatenation and LAMPS
+@tab The same pair under concatenation
+and under LAMPS
+@end multitable
+@end raggedright
+
+@node Bridge (Uniqueness)
+@section Bridge
+
+@strong{Established.}  Among OpenSSL 3 providers, hybrid-provider
+alone has research-PQ composites (CMS yes, TLS no) and per-component
+provider routing.  It alone serves both concatenation and LAMPS on the
+same research pair.  For ML-DSA and ML-KEM composites, parts exist in
+composite-provider, in the OpenSSL PRs, and in the PKCS#11 fork.
+
+@strong{Not checked.}  The PKCS#11 fork's TLS registration was not
+run.  The composite-provider KEMRI script was not run.
+hybrid-provider was not re-pinned or re-measured after @srcref{https://github.com/baentsch/hybrid-provider/pull/294, PR 294};
+prototype FrodoKEM facts are as of @srcref{https://github.com/baentsch/hybrid-provider/tree/d636bc9, @code{d636bc9}}, other file:line
+cites stay at @srcref{https://github.com/baentsch/hybrid-provider/tree/e143b62, @code{e143b62}}.  Projects outside OpenSSL 3 providers
+are listed, not compared as if they were in the uniqueness claim.
+
+@strong{Product takeaway.}  Among OpenSSL providers, hybrid-provider
+alone has research-PQ composites (CMS yes, TLS no) and per-component
+provider routing.  For ML-DSA and ML-KEM composites, parts exist
+elsewhere.  Uniqueness among OpenSSL providers is not, by itself, a
+reason to keep a tier; it is an input to the product decision
+(@pxref{Suggestion}).
+
+@strong{Research prospectus.}  The same OpenSSL-provider uniqueness
+also covers both manners on one research pair (question 7) and the
+OpenSSL-provider side of @srcref{https://datatracker.ietf.org/doc/draft-song-lamps-pq-composite-frodokem/, draft-song FrodoKEM} (question 5).  Those are
+prospectus instruments, not a demand claim (@pxref{Demand}).
+
+@strong{Next.}  Uniqueness is not demand.  Chapter 8 asks whether
+anyone has stated a use of these capabilities, or asked for them
+(@pxref{Demand}).

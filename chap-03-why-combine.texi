@@ -1,0 +1,615 @@
+@node Why combine
+@chapter Background: why combine at all
+
+A post-quantum/classical combination is worth building only when the
+glue, the two hardness assumptions, and the reason to ship the pair
+now each pass a precise test. Concatenation hybrids and LAMPS
+composites both have to pass those tests. Concatenation already
+applies them inside @code{hybrid-provider}; that fact does not
+answer what the LAMPS glue adds, which is the subject of
+@ref{What LAMPS adds}.
+
+Two research dimensions run through this chapter and the next two.
+@cindex measurement dimension
+@cindex foundational dimension
+@dfn{Measurement} is a check this provider can run.
+@dfn{Foundational} is a definition, a theorem, a cryptanalytic
+statement, or a quantum model. The seven questions of
+@ref{Runnable questions} stay on the measurement dimension. They sit
+beside the foundational items; they do not replace them.
+
+@cindex grounds map
+@raggedright
+@multitable @columnfractions 0.18 0.36 0.22 0.24
+@headitem @strong{Layer} @tab @strong{What it decides} @tab @strong{Where} @tab @strong{Dimension}
+@item Shared
+@tab Why create a post-quantum/classical @*
+combination at all
+@tab H1, H2, H3
+@tab foundational
+@item Concatenation
+@tab One glue, already in this provider
+@tab @ref{Concatenation already present}
+@tab foundational; @*
+this tier is not the @*
+product subject
+@item Composites
+@tab What the LAMPS glue adds
+@tab C1--C4
+@tab foundational
+@item After the grounds
+@tab What the grounds amount to, @*
+and what argues against them
+@tab @ref{After the grounds}
+@tab foundational
+@item Instruments
+@tab What can study the combinations
+@tab @ref{Instruments}
+@tab proofs foundational; @*
+tests and protocol @*
+checks measurement
+@item Investigations
+@tab What is worth finding out
+@tab @ref{Investigations}
+@tab foundational
+@item Questions
+@tab What this provider can run
+@tab @ref{Runnable questions}
+@tab measurement
+@end multitable
+@end raggedright
+
+The concatenation tier of @code{hybrid-provider} already pairs young
+post-quantum algorithms with classical ones. At commit
+@bibref{HYBRID-e143b62}, @code{hybrid_prov.h} has rows for
+FrodoKEM, HQC and BIKE among the KEMs, and for MAYO, UOV, SNOVA,
+CROSS, MQOM and Falcon among the signatures. That tier is not
+proposed for removal. The shared hedge, and H1 as a test of
+combiners in general, therefore do not by themselves justify keeping
+composites. The case for composites has to come from the composite
+layer.
+
+@menu
+* Shared hedge::
+* H1 Combiner test::
+* H2 Independence::
+* H3 Migration::
+* Concatenation already present::
+* Bridge (Why combine)::
+@end menu
+
+@node Shared hedge
+@section Shared hedge
+
+Three questions come in order. Each must be answered before a pair
+is worth building. Concatenation and LAMPS both have to pass them.
+
+@raggedright
+@multitable @columnfractions 0.12 0.18 0.40 0.30
+@headitem @tab @strong{Ground} @tab @strong{Question} @tab @strong{Dimension}
+@item Lead-in
+@tab Why pair
+@tab What two failures does a @*
+post-quantum/classical pair cover?
+@tab foundational
+@item H1
+@tab Glue
+@tab Is the combiner sound: does the @*
+still-unbroken half remain in charge?
+@tab foundational
+@item H2
+@tab Independence
+@tab Do the two halves fail for @*
+different reasons?
+@tab foundational
+@item H3
+@tab Migration
+@tab Is there a reason to ship the pair @*
+while one half is untested?
+@tab foundational; @*
+Question 2 is the @*
+measurement companion
+@end multitable
+@end raggedright
+
+The lead-in is not H1. H1 starts only after the pair exists: once
+two algorithms run, does the glue keep the still-unbroken half in
+charge?
+
+@menu
+* Why pair::
+@end menu
+
+@node Why pair
+@subsection Why pair at all
+
+@cindex why pair
+@cindex Shor
+@cindex SIKE
+The problem a post-quantum/classical combination addresses is simple
+to state. Two public-key algorithms are in play. One is classical:
+RSA, ECDH or ECDSA. Shor's quantum algorithm solves factoring and
+discrete logarithms in polynomial time @bibref{ARXIV-QUANT-PH-9508027}, and NIST lists
+RSA, ECDSA and elliptic-curve key establishment as vulnerable to it
+@bibref{NISTIR-8547-IPD}. Shor's variants include Proos and Zalka's version for
+elliptic curves, which ECDH and ECDSA use @bibref{ARXIV-QUANT-PH-0301141}, Eker@aa{}
+and H@aa{}stad's version for short discrete logarithms and RSA
+@bibref{ARXIV-1702-00249}, and Regev's multidimensional version for factoring
+@bibref{ARXIV-2308-06572}, which Eker@aa{} and G@aa{}rtner extend to
+discrete logarithms @bibref{ARXIV-2311-05545}. The other algorithm is
+post-quantum, but young: it may still fall to new cryptanalysis,
+classical or quantum. The classical half does not solve a problem
+inside that algorithm. It does not make the post-quantum scheme
+harder to break.
+
+The two halves cover two different failures. Shor's algorithm and
+the variants already cited break the classical half if a large
+enough quantum computer exists. Cryptanalysis of the young
+post-quantum algorithm, classical or quantum, is a different event.
+
+Each half is a backstop for the other, in a different attacker
+model. If a large enough quantum computer exists and the
+post-quantum assumption still holds, the post-quantum half can keep
+the combined scheme secure even though RSA, ECDH or ECDSA are
+broken. If the post-quantum algorithm fails by ordinary
+cryptanalysis and the attacker is still classical, the classical
+half can keep the combined scheme as secure as RSA, ECDH or ECDSA.
+SIKE is the concrete case of that second failure: a classical
+attack, with no quantum computer required. If both halves fail in
+the same model, the hybrid fails. Combining does not repair either
+algorithm.
+
+@node H1 Combiner test
+@section H1: the combiner test
+
+H1 asks whether the glue is sound. After two algorithms run, a
+combiner must keep the still-unbroken half in charge. The test is
+robustness for a named property, under named assumptions.
+
+@raggedright
+@multitable @columnfractions 0.18 0.60 0.22
+@headitem @strong{This part asks} @tab @strong{Question} @tab @strong{Dimension}
+@item Combiner
+@tab After two algorithms run, does the glue @*
+keep the still-unbroken half in charge?
+@tab foundational
+@item The test
+@tab Robust (1,2): the pair stays secure @*
+if either half is
+@tab foundational
+@item Signatures
+@tab Composite ML-DSA is robust for @*
+EUF-CMA, not for SUF-CMA
+@tab foundational
+@item KEMs
+@tab A full hash is generic. LAMPS omits @*
+@math{c_{\mathrm{PQ}}} and needs C2PRI
+@tab foundational
+@end multitable
+@end raggedright
+
+@menu
+* H1 Combiner::
+* H1 Either-half test::
+* H1 Signature robustness::
+* H1 KEM robustness::
+@end menu
+
+@node H1 Combiner
+@subsection Combiner
+
+@cindex combiner
+After the two algorithms run, a combiner glues their outputs into
+one key or one accept/reject. If one half is still hard to break,
+the glued result should still be hard to break. A bad glue can
+ignore the half that still works: if the hybrid secret is just the
+post-quantum secret, breaking the post-quantum half breaks the
+hybrid even when ECDH still holds. Extra halves help only when the
+new half can remain unbroken after the others have fallen, on a
+different hardness assumption. Three schemes on the same lattice
+problem are one bet written three times.
+
+@node H1 Either-half test
+@subsection The either-half test
+
+@cindex robust combiner
+@cindex either-half test
+Harnik, Kilian, Naor, Reingold and Rosen made the either-half
+requirement precise @bibref{HARNIK-2005}:
+
+@quotation
+A @math{(k,n)}-Robust Combiner for a cryptographic primitive
+@math{P} is a construction that takes @math{n} candidate schemes for
+@math{P} and combines them into one scheme such that if at least
+@math{k} of the candidates indeed implement @math{P} then the
+combiner also implements @math{P} (Definition 1.1).
+@end quotation
+
+For a hybrid, @math{n = 2} and the goal is @math{k = 1}. A
+@math{(1,2)}-robust combiner is secure as long as either half is
+secure. Three things make this definition a research tool rather
+than a slogan.
+
+@enumerate
+@item
+@cindex transparent black-box combiner
+@cindex XOR combiner
+It is a test that constructions can fail. Harnik et al.@: show that
+robust combiners exist for signatures, key agreement and public-key
+encryption. For oblivious transfer they prove the opposite: no
+robust combiner exists among those that use the candidate protocols
+only by running them as written, sending each message to the other
+party (their transparent black-box combiners, Definition 2.4)
+@bibref{HARNIK-2005}. Most known combiners are of that kind, so for
+oblivious transfer the usual way of combining cannot work.
+Combining candidates therefore does not by itself make the result
+robust: it depends on the primitive and on the construction, and
+has to be proved.
+
+An example closer to the KEMs in this provider. The most obvious
+KEM combiner XORs the two shared secrets: @math{k = k_1 \oplus k_2},
+with ciphertext @math{(c_1, c_2)}. Against a passive attacker it is
+robust: if either @math{k_i} is uniformly random and hidden, so is
+@math{k}. Against an active attacker (IND-CCA) it is not. Suppose
+KEM 1 is secure and KEM 2 is broken, so the attacker can
+decapsulate any @math{c_2}. Given the challenge
+@math{(c_1^*, c_2^*)} and @math{k^*}:
+
+@enumerate
+@item
+decapsulate @math{c_2^*} to get @math{k_2^*};
+@item
+encapsulate afresh under KEM 2 to get @math{(k_2', c_2')};
+@item
+ask the decapsulation oracle for @math{(c_1^*, c_2')}, which is
+allowed because it differs from the challenge, and receive
+@math{k_1^* \oplus k_2'};
+@item
+compute @math{k_1^* = (k_1^* \oplus k_2') \oplus k_2'}, then the
+real key @math{k_1^* \oplus k_2^*}, and compare it with @math{k^*}.
+@end enumerate
+
+The attacker wins every time, although KEM 1 is secure. Giacon,
+Heuer and Poettering prove both halves of this: the XOR combiner
+retains CPA security (Lemma 1) but does not retain CCA security
+(Lemma 2) @bibref{EPRINT-2018-024}. Hashing the ciphertexts into the key,
+@math{k = H(k_1 \,\|\, k_2 \,\|\, c_1 \,\|\, c_2)}, where
+@math{H} is a hash function such as SHA3-256, blocks this: the
+oracle's answer for @math{(c_1^*, c_2')} is then unrelated to
+@math{k^*}. The same paper proves this hashed combiner secure, with
+@math{H} modelled as a random oracle.
+
+@item
+It is checked one property at a time. The @math{P} in the
+definition is a security property such as unforgeability. The same
+combination can be robust for one property and not for another
+(examples below).
+
+@item
+The conditions are the research. A combiner may be robust only
+under extra assumptions. Finding those assumptions, and checking
+whether each concrete algorithm meets them, is exactly what proofs
+and experiments do.
+@end enumerate
+
+@node H1 Signature robustness
+@subsection Signatures
+
+@cindex EUF-CMA
+@cindex SUF-CMA
+@cindex malleability
+A hybrid signature carries both signatures, and the verifier
+accepts only if both verify @bibref{RFC9955}. To forge it, an attacker
+must forge both halves. If either half is unforgeable, the attacker
+fails. Herzberg shows this combiner is robust @bibref{EPRINT-2002-135},
+and Bindel, Herath, McKague and Stebila analyse hybrid signatures
+as hedging bets when the security of newer primitives is not yet
+certain @bibref{EPRINT-2017-460}.
+
+The property here is EUF-CMA (existential unforgeability under
+chosen-message attack): even after seeing signatures on messages of
+its choice, an attacker cannot produce a valid signature on any new
+message @bibref{RFC10073}. For composite ML-DSA, @srcref{https://www.rfc-editor.org/rfc/rfc10073, RFC 10073} Section 9.2.1
+states the robustness precisely: the composite is EUF-CMA if at
+least one of the component algorithms is EUF-CMA secure and
+@code{PH} is collision resistant @bibref{RFC10073}. Here @code{PH} is the
+prehash, the hash applied to the message before both halves sign
+it, and collision resistant means nobody can find two messages with
+the same hash @bibref{RFC4949}. The reason: any forgery of the composite
+yields forgeries of both components, or a collision in @code{PH}.
+In the shape of a bound:
+
+@displaymath
+\mathrm{Adv}^{\text{EUF-CMA}}_{\text{composite}}
+\;\lesssim\;
+\min\bigl(\mathrm{Adv}^{\text{EUF-CMA}}_{\text{PQ}},\;
+\mathrm{Adv}^{\text{EUF-CMA}}_{\text{classical}}\bigr)
++ \mathrm{Adv}^{\text{coll}}_{\mathsf{PH}}
+@end displaymath
+
+The same combiner fails for another property. SUF-CMA (strong
+unforgeability) also forbids producing a new signature on an
+already signed message @bibref{RFC10073}. ECDSA signatures are malleable:
+if @math{(r, s)} is valid, so is
+@math{(r, n-s)}, where @math{n} is the order of the curve's group.
+That alteration passes straight through the composite, so the
+composite is not SUF-CMA when its classical half is ECDSA
+(@srcref{https://www.rfc-editor.org/rfc/rfc10073, RFC 10073} Section 5). @srcref{https://www.rfc-editor.org/rfc/rfc10073, RFC 10073} Section 9.2.2 adds a subtler failure: even
+if both halves are SUF-CMA, two composite signatures on the same
+message, @math{(\sigma_1, \tau_1)} and @math{(\sigma_2, \tau_2)},
+can be mixed into a third valid one, @math{(\sigma_1, \tau_2)}. So
+the composite is robust for EUF-CMA but not for SUF-CMA. That is
+the second point of the either-half test in a concrete case.
+
+@node H1 KEM robustness
+@subsection KEMs
+
+@cindex IND-CCA
+@cindex C2PRI
+@cindex key combiner
+A hybrid KEM produces two shared secrets, @math{k_{\mathrm{PQ}}}
+and @math{k_{\mathrm{T}}}, and hashes them into one key @bibref{RFC9794}.
+If the attacker cannot learn either secret, the hash output looks
+random. The safest way to do this hashes everything, both secrets
+and both ciphertexts:
+
+@displaymath
+k = H\bigl(k_{\mathrm{PQ}} \,\|\, k_{\mathrm{T}} \,\|\, c_{\mathrm{PQ}} \,\|\, c_{\mathrm{T}} \,\|\, \ldots\bigr)
+@end displaymath
+
+Such a key combiner needs nothing extra from the components: if
+either KEM is IND-CCA, so is the result, with @math{H} modelled as
+a random oracle @bibref{EPRINT-2018-024} @bibref{SP800-227}. NIST encourages the
+use of key combiners that generically preserve IND-CCA security
+provided at least one of the ingredient KEMs is IND-CCA
+(@bibref{SP800-227} Section 4.6.3). The composite KEM combiner
+leaves out @math{c_{\mathrm{PQ}}} to save hashing a large
+ciphertext @bibref{DRAFT-COMPOSITE-KEM-24}:
+
+@displaymath
+k = \mathrm{SHA3\text{-}256}\bigl(k_{\mathrm{PQ}} \,\|\, k_{\mathrm{T}} \,\|\, c_{\mathrm{T}} \,\|\, pk_{\mathrm{T}} \,\|\, \mathrm{Label}\bigr)
+@end displaymath
+
+where SHA3-256 is the hash function @bibref{FIPS202}. That makes it robust
+only on a condition: the post-quantum KEM must be C2PRI
+(ciphertext second-preimage resistant), meaning nobody can find a
+second post-quantum ciphertext that gives the same
+@math{k_{\mathrm{PQ}}}, even with the secret key @bibref{EPRINT-2024-039}.
+Without that, an attacker could swap in such a ciphertext and get
+the real key back from a decapsulation query @bibref{SP800-227}. The
+condition must be proved separately for each post-quantum algorithm
+(@ref{Combiner math}).
+
+What this ground opens: which combinations meet the definition, for
+which properties, and under which assumptions. For young
+post-quantum algorithms, most of those answers are not yet written
+down.
+
+@node H2 Independence
+@section H2: independence of failures
+
+H1 asked whether the glue is sound. H2 asks whether the pair can
+hedge at all: a sound combiner cannot keep a key secure if both
+halves fall to the same breakthrough.
+
+@raggedright
+@multitable @columnfractions 0.24 0.56 0.20
+@headitem @strong{This part asks} @tab @strong{Question} @tab @strong{Dimension}
+@item Independence
+@tab Can one half remain unbroken after @*
+the other is broken?
+@tab foundational
+@item Evidence
+@tab What do the NIST quotes and the @*
+family table show?
+@tab foundational
+@item Already issued key
+@tab Does a backup standard protect a key @*
+that is already in use?
+@tab foundational
+@end multitable
+@end raggedright
+
+@menu
+* H2 Shared breakthrough::
+* H2 Standards evidence::
+* H2 Algorithm families::
+* H2 Issued keys::
+@end menu
+
+@node H2 Shared breakthrough
+@subsection Shared breakthrough
+
+@cindex independence of failures
+@cindex hardness assumption
+A combination is worth making only if one half can still hold after
+the other has fallen. The test is a shared breakthrough. Pairing
+RSA with ECDH fails, because Shor hits both. Pairing two schemes on
+the same lattice problem fails the same way. Pairing ECDH with a
+code-based or unstructured-lattice KEM can pass, because those
+breaks are different events.
+
+@node H2 Standards evidence
+@subsection Standards evidence
+
+Every public-key algorithm rests on a hardness assumption: a
+mathematical problem believed to be hard to solve. ML-KEM
+@bibref{FIPS203} and ML-DSA @bibref{FIPS204} both rest on problems over
+structured lattices. If someone found a fast way to solve those
+problems, both standards would fall at once. NIST says so in its
+own words. It opened an additional signature call because it is
+primarily interested in additional general-purpose signature
+schemes that are not based on structured lattices @bibref{NIST-PQC-SIG-CFP-2022}.
+It chose HQC as a backup KEM because it values having a variety of
+computational hardness assumptions and aims to reduce the risk that
+a single cryptanalytic breakthrough will leave no viable standard
+(@bibref{NISTIR-8545}). Those quotes are evidence that a shared
+breakthrough is a real risk. They are about the set of standards.
+
+@node H2 Algorithm families
+@subsection Algorithm families in this provider
+
+@cindex algorithm families
+The table below is a map of this provider's young post-quantum
+halves. It is evidence for the independence test. Falcon sits with
+the structured lattices, like ML-DSA. HQC, BIKE, CROSS, MAYO, UOV,
+SNOVA, MQOM, and FrodoKEM sit on other problems. A label in this
+table is a clue. The test remains whether one breakthrough can take
+both halves.
+
+@raggedright
+@multitable @columnfractions 0.42 0.58
+@headitem @strong{Family} @tab @strong{Algorithms in @w{hybrid-provider}}
+@item Unstructured lattices
+@tab FrodoKEM
+@item Error-correcting codes
+@tab HQC, BIKE, CROSS
+@item Multivariate equations
+@tab MAYO, UOV, SNOVA, MQOM
+@item Structured lattices (NTRU), @*
+like ML-DSA
+@tab Falcon
+@end multitable
+@end raggedright
+
+@node H2 Issued keys
+@subsection Already issued keys
+
+@cindex issued key
+@cindex SNOVA
+If the only goal were to let a later system switch algorithms, a
+diverse set of standards would be enough: after one family breaks,
+another remains. That does not protect a key that is already
+issued. A combiner, in concatenation or in LAMPS, is what can keep
+that key usable if one half breaks, provided H1 holds. SNOVA is
+the case in this provider where the young half did fail: two of
+the three SNOVA rows now fall below their security target
+(@ref{Experimental-tier risks}). That is why a hedge is useful,
+and why relying on the new half alone is a risk. The SNOVA
+observation is a measurement beside the foundational independence
+test; it does not replace that test.
+
+@node H3 Migration
+@section H3: migration and young algorithms
+
+H1 asked whether the glue is sound. H2 asked whether one half can
+remain unbroken after the other is broken, and whether that
+protection has to be built into the key already issued. H3 asks a
+later question: is there a reason to deploy that pair while one
+half is still untested: a trusted half next to an immature
+implementation, or next to an algorithm that is not yet
+standardized.
+
+@raggedright
+@multitable @columnfractions 0.22 0.48 0.30
+@headitem @strong{This part asks} @tab @strong{Question} @tab @strong{Dimension}
+@item RFC reading
+@tab What does @srcref{https://www.rfc-editor.org/rfc/rfc10073, RFC 10073} Section 9.1 @*
+actually say about shipping a pair now?
+@tab foundational
+@item Research-tier reading
+@tab Does a research tier extend that to @*
+algorithms not yet standardized?
+@tab foundational
+@item KEMs
+@tab Does @srcref{https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-227.pdf, SP 800-227} still approve a pair @*
+if one half is approved?
+@tab foundational; @*
+Question 2 is the @*
+measurement companion
+@end multitable
+@end raggedright
+
+@menu
+* H3 RFC migration::
+* H3 Unstandardized algorithms::
+* H3 KEM approval::
+@end menu
+
+@node H3 RFC migration
+@subsection RFC reading
+
+@cindex migration
+@cindex codebase migration flexibility
+@srcref{https://www.rfc-editor.org/rfc/rfc10073, RFC 10073} Section 9.1 describes what composites offer an organisation
+with a mature, validated, certified, hardened implementation of RSA
+or Elliptic Curve Cryptography: composites allow them to add an
+ML-DSA implementation that immediately starts providing benefits,
+even if that ML-DSA implementation is still an experimental,
+non-validated, non-certified, non-hardened implementation
+@bibref{RFC10073} @bibref{RFC9794}. The RFC calls this codebase migration
+flexibility.
+
+@node H3 Unstandardized algorithms
+@subsection Research-tier reading
+
+Two readings need to be kept apart.
+
+@itemize
+@item
+What the RFC says: a standardized algorithm (ML-DSA) whose code is
+not yet mature, next to classical code that is.
+@item
+What a research tier would extend it to: an algorithm that is
+itself not yet standardized. That extension is an inference of this
+report, not a statement of the RFC.
+@end itemize
+
+@node H3 KEM approval
+@subsection KEMs and SP 800-227
+
+@cindex SP 800-227 approval
+For KEMs, @srcref{https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-227.pdf, SP 800-227} Section 4.6.2 approves a combined scheme if at
+least one shared secret is generated from an approved method
+@bibref{SP800-227}. Read with H1, the question is whether a composite
+whose certified classical half carries the approval, and whose
+young post-quantum half carries the hedge, can actually be built
+and used. That construction question is foundational. Its
+measurement companion is Question 2 of @ref{Runnable questions}:
+whether OpenSSL's FIPS provider reports the classical operation as
+an approved service when that half is selected on the composite
+call path.
+
+@node Concatenation already present
+@section Concatenation already present
+
+@cindex concatenation hybrid
+The shared grounds H1--H3 already apply to this glue. Nobody
+proposes to drop the concatenation tier. The product question of
+upstream @srcref{https://github.com/baentsch/hybrid-provider/issues/246, issue 246} is about composites, not about this tier.
+
+The concatenation tier already applies the shared hedge and the
+same combiner test to one glue: join the outputs, leave binding of
+ciphertexts and public keys to an outer KDF when the protocol has
+one. Dimension: foundational. The shared grounds already apply;
+this tier itself is not the subject of the product question.
+
+That is why shared grounds alone do not justify keeping
+composites. Concatenation already instantiates the hedge. What
+LAMPS adds, beyond that existing glue, is the next chapter.
+
+@node Bridge (Why combine)
+@section Bridge
+
+Established in this chapter: the two-failure hedge; the
+@math{(1,2)}-robust combiner test, including the XOR counterexample
+and the property-by-property reading; EUF-CMA robustness of
+composite ML-DSA and the SUF-CMA failure; the generic hashed KEM
+combiner versus the LAMPS combiner that omits
+@math{c_{\mathrm{PQ}}}; independence of failures, including already
+issued keys; the @srcref{https://www.rfc-editor.org/rfc/rfc10073, RFC 10073} migration reading and the inference that
+extends it to unstandardized algorithms; and that concatenation
+already applies the shared hedge inside this provider.
+
+Not established: whether the LAMPS glue adds properties that
+concatenation does not; whether those additions hold for young
+post-quantum halves; and any measurement result from
+@ref{Runnable questions}.
+
+Next: @ref{What LAMPS adds}. The shared hedge does not distinguish
+composites from concatenation. C1--C4 ask whether the remaining
+half still protects after a cut-out, whether the remaining KEM
+secret stays hidden when one KEM is broken after the combiner
+left the post-quantum ciphertext out, whether the same
+pair can sit under both glues, and whether a one-slot PKI user
+still gets the hybrid.

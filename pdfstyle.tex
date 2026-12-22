@@ -1,0 +1,214 @@
+% pdfstyle.tex -- PDF/DVI visual style for composites-scope.
+% Loaded from composites-scope.texi inside @tex, after texinfo.tex.
+% makeinfo ignores @tex, so Info and HTML never see these macros.
+%
+% Do not replace the system texinfo.tex.  Override link colours and
+% the installed multitable macros only.
+
+\globaldefs=1
+
+% Link colours: same blue as HTML (#0645ad).  Guard so DVI still builds.
+\ifpdforxetex
+  \global\def\linkcolor{0.024 0.271 0.678}%
+  \global\def\urlcolor{0.024 0.271 0.678}%
+  \def\txirulegray{0.200 0.200 0.200}%
+  \def\txiheaderbg{0.910 0.933 0.969}% #e8eef7
+  \def\txizebrabg{0.969 0.976 0.988}% #f7f9fc
+\fi
+
+% Body @uref{URL, TEXT} keeps the printed identifier as the link.
+% Bibliography @uref{URL} still prints the URL, because it has no TEXT.
+\urefurlonlylinktrue
+
+% Multitable geometry.
+\newdimen\txirulewidth  \txirulewidth=0.4pt
+\newdimen\txicellpad    \txicellpad=4pt
+\newdimen\txitablewidth
+\newdimen\txidimen
+\newdimen\txidimex
+\newskip\tximtbaselineskip
+\newskip\tximtlineskip
+\newdimen\tximtlineskiplimit
+\newcount\txitotalcols
+\newcount\tximtstate    % 0=before/first body, 1=header row, 2=later body
+\newcount\txibodyrow
+\newcount\txicolidx
+\newif\iftxipreamabledone
+\newif\iftxikeepwithnext
+\newif\iftxitableending
+
+\def\txivrule{%
+  \ifpdforxetex \pdfsetcolor{\txirulegray}\fi
+  \vrule width \txirulewidth
+  \ifpdforxetex \pdfsetcolor{\curcolor}\fi
+}
+
+\def\txihrule{%
+  \ifpdforxetex \pdfsetcolor{\txirulegray}\fi
+  \hrule height \txirulewidth
+  \ifpdforxetex \pdfsetcolor{\curcolor}\fi
+}
+
+% Paint a full-row fill behind the current cell (padding included).
+\def\txipaintbg{%
+  \ifpdforxetex
+    \txidimen=\txicellpad
+    \advance\txidimen by \txicellpad
+    \advance\txidimen by \csname col\the\colcount\endcsname
+    \ifnum\tximtstate=1
+      \pdfsetcolor{\txiheaderbg}%
+      \vrule width \txidimen
+      \hskip-\txidimen
+      \pdfsetcolor{\curcolor}%
+    \else
+      \ifodd\txibodyrow
+        \pdfsetcolor{\txizebrabg}%
+        \vrule width \txidimen
+        \hskip-\txidimen
+        \pdfsetcolor{\curcolor}%
+      \fi
+    \fi
+  \fi
+}
+
+\def\tximtcellstart{%
+  \global\advance\colcount by 1
+  \txivrule
+  \txipaintbg
+  \hskip\txicellpad
+}
+
+\def\tximtcellend{%
+  \hskip\txicellpad
+  \ifnum\colcount=\txitotalcols
+    \txivrule
+  \fi
+}
+
+% After \setuptable, shrink stored column widths so rules and padding
+% still fit in \hsize.  All current tables use @columnfractions.
+\def\txiadjustcols{%
+  \txitotalcols=\colcount
+  \txitablewidth=\hsize
+  \txidimen=\txirulewidth
+  \multiply\txidimen by \txitotalcols
+  \advance\txidimen by \txirulewidth
+  \txidimex=\txicellpad
+  \multiply\txidimex by 2
+  \multiply\txidimex by \txitotalcols
+  \advance\txidimen by \txidimex
+  \txidimex=\txidimen
+  \divide\txidimex by \txitotalcols
+  \txicolidx=0
+  \loop
+    \advance\txicolidx by 1
+    \txidimen=\csname col\the\txicolidx\endcsname
+    \advance\txidimen by -\txidimex
+    \ifdim\txidimen<8pt \txidimen=8pt \fi
+    \expandafter\xdef\csname col\the\txicolidx\endcsname{\the\txidimen}%
+  \ifnum\txicolidx<\txitotalcols
+  \repeat
+}
+
+\def\multitable{%
+  \startenvironment\multitable
+  \par
+  \vskip 0.6\baselineskip
+  \startsavinginserts
+  \def\item{\crcr}%
+  \tolerance=9500
+  \hbadness=9500
+  \parskip=0pt
+  \parindent=6pt
+  \overfullrule=0pt
+  \global\colcount=0
+  \global\txitotalcols=0
+  \global\tximtstate=0
+  \global\txibodyrow=0
+  \global\txipreamabledonefalse
+  \global\txikeepwithnextfalse
+  \global\txitableendingfalse
+  \tximtbaselineskip=\baselineskip
+  \tximtlineskip=\lineskip
+  \tximtlineskiplimit=\lineskiplimit
+  \everycr={%
+    \noalign{%
+      \global\everytab={}%
+      \global\colcount=0
+      \checkinserts
+      \headitemcrhook
+      \global\let\headitemcrhook=\relax
+      \iftxipreamabledone
+        \ifnum\tximtstate=1
+          \global\tximtstate=2
+          \global\txibodyrow=0
+          \global\txikeepwithnexttrue
+        \else
+          \global\advance\txibodyrow by 1
+          \global\tximtstate=2
+          \global\txikeepwithnextfalse
+        \fi
+      \else
+        \global\txipreamabledonetrue
+        \global\txikeepwithnexttrue
+      \fi
+      \txihrule
+      % Rules and colour whatsits leave no interline glue, so a
+      % penalty is required or the whole alignment becomes unbreakable.
+      % A second rule after the penalty becomes the top border when a
+      % table splits; the negative skip overlaps it with the bottom rule
+      % when the table does not split.
+      \iftxitableending
+      \else
+        \iftxikeepwithnext
+          \nobreak
+        \else
+          \vskip-\txirulewidth
+          \penalty0
+          \txihrule
+        \fi
+      \fi
+    }%
+  }%
+  \parsearg\domultitable
+}
+
+\def\headitem{%
+  \crcr
+  \gdef\headitemcrhook{\nobreak}%
+  \global\everytab={\bf}%
+  \global\tximtstate=1
+  \the\everytab
+}
+
+\def\domultitable#1{%
+  \setuptable#1 \endsetuptable
+  \txiadjustcols
+  \halign\bgroup &%
+    \tximtcellstart
+    \strut
+    \vtop{%
+      \baselineskip=\tximtbaselineskip
+      \lineskip=\tximtlineskip
+      \lineskiplimit=\tximtlineskiplimit
+      \hsize=\expandafter\csname col\the\colcount\endcsname
+      \advance\rightskip by -1\rightskip
+      \leftskip=0pt
+      \parindent=6pt
+      \vskip\txicellpad
+      \noindent\ignorespaces##\unskip\strut
+      \vskip\txicellpad
+    }%
+    \tximtcellend
+  \cr
+}
+
+\def\Emultitable{%
+  \global\txitableendingtrue
+  \crcr
+  \egroup
+  \global\setpercentfalse
+  \vskip 0.6\baselineskip
+}
+
+\globaldefs=0
